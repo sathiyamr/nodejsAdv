@@ -1,5 +1,5 @@
 import mongoose, { Schema, Types } from "mongoose"
-import { DOCUMENT_NAME as USER_DOCUMENT_NAME } from "./userModel.ts"
+import { DOCUMENT_NAME as USER_DOCUMENT_NAME } from "./UserModel.ts"
 
 export interface TodoDoc {
   user: Types.ObjectId

@@ -12,6 +12,8 @@ import keyStoreRoutes from "./routes/keyStoreRoutes.ts"
 
 dotenv.config()
 
+console.log("🔥 Inside src/app.ts -> process.env.NODE_ENV is:", process.env.NODE_ENV)
+
 const app: Express = express()
 
 app.use(

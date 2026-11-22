@@ -9,7 +9,8 @@
     "dev": "concurrently -k \"tsc --watch\" \"nodemon dist/server.js\"",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "db:seed": "tsc && node dist/database/seedApiKey.js"
+    "db:seed": "tsc && node dist/database/seedApiKey.js",
+    "test": "vitest --run"
   },
   "keywords": [],
   "author": "",
@@ -37,10 +38,14 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@types/multer": "^2.3.0",
     "@types/node": "^22.20.2",
+    "@types/supertest": "^7.2.1",
     "concurrently": "^10.0.5",
+    "mongodb-memory-server": "^11.3.0",
     "nodemon": "^3.1.7",
     "prettier": "^3.9.9",
+    "supertest": "^7.3.2",
     "ts-node-dev": "^2.0.0",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.0"
   }
 }

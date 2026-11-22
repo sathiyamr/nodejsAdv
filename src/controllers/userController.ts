@@ -1,9 +1,9 @@
 import crypto from "crypto"
-import User from "../models/userModel.ts"
+import User from "../models/UserModel.ts"
 import asyncHandler from "express-async-handler"
 import type { RequestHandler } from "express"
-import generateToken from "../utils/generateToken.ts"
-import ProfilePicture from "../models/profilePictureModel.ts"
+// import generateToken from "../utils/generateToken.ts"
+import ProfilePictureModel from "../models/ProfilePictureModel.ts"
 import { BadRequestError, UnauthorizedError } from "../core/CustomErrorHandler.ts"
 import { createKeyStore } from "./KeyStoreController.ts"
 import { createTokens, validateTokenData } from "../auth/utils.ts"
@@ -45,7 +45,7 @@ const loginUser: RequestHandler = asyncHandler(async (req, res) => {
       maxAge: 30 * 24 * 60 * 60 * 1000, //30days
     })
 
-    const profilePicture = await ProfilePicture.findOne({ user: user._id }).select("filename")
+    const profilePicture = await ProfilePictureModel.findOne({ user: user._id }).select("filename")
     res.json({
       _id: user._id,
       name: user.name,
@@ -131,8 +131,8 @@ const registerUser: RequestHandler = asyncHandler(async (req, res) => {
   const user = await User.create({ name, email, password, roles: [userRole._id] })
 
   if (user) {
-    generateToken(res, user._id)
-    const profilePicture = await ProfilePicture.findOne({ user: user._id }).select("filename")
+    // generateToken(res, user._id)
+    const profilePicture = await ProfilePictureModel.findOne({ user: user._id }).select("filename")
     res.status(201)
     res.json({
       _id: user._id,

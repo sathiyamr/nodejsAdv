@@ -1,12 +1,8 @@
 import asyncHandler from "express-async-handler"
 import type { RequestHandler } from "express"
-import Todo from "../models/todoModel.ts"
+import Todo from "../models/TodoModel.ts"
 import type { AuthRequest } from "../types/request.ts"
-import {
-  BadRequestError,
-  NotFoundError,
-  UnauthorizedError,
-} from "../core/CustomErrorHandler.ts"
+import { BadRequestError, NotFoundError, UnauthorizedError } from "../core/CustomErrorHandler.ts"
 
 const createTodo: RequestHandler = asyncHandler(async (req: AuthRequest, res) => {
   const { title, description } = req.body

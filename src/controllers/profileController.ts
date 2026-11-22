@@ -5,7 +5,7 @@ import { join } from "node:path"
 import { PROFILE_PICTURES_DIR } from "../config/uploadPaths.ts"
 import { BadRequestError, UnauthorizedError } from "../core/CustomErrorHandler.ts"
 import logger from "../core/Logger.ts"
-import ProfilePicture from "../models/profilePictureModel.ts"
+import ProfilePicture from "../models/ProfilePictureModel.ts"
 import type { AuthRequest } from "../types/request.ts"
 
 const hasValidImageSignature = async (filePath: string, mimeType: string) => {

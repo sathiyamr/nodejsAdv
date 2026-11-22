@@ -5,7 +5,7 @@ import {
   InvalidTokenError,
 } from "../core/CustomErrorHandler.ts"
 import JWT, { JWTPayload } from "../core/JWT.ts"
-import type { UserDoc } from "../models/userModel.ts"
+import type { UserDoc } from "../models/UserModel.ts"
 
 export enum ApiKeyHeader {
   API_KEY = "x-api-key",

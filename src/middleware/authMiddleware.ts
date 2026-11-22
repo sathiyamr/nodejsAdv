@@ -1,7 +1,7 @@
 import jwt from "jsonwebtoken"
 import asyncHandler from "express-async-handler"
 import type { RequestHandler } from "express"
-import User from "../models/userModel.ts"
+import User from "../models/UserModel.ts"
 import type { AuthRequest } from "../types/request.ts"
 import { UnauthorizedError } from "../core/CustomErrorHandler.ts"
 

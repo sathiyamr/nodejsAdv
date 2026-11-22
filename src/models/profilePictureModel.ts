@@ -7,6 +7,9 @@ export interface ProfilePictureDoc {
   size: number
 }
 
+export const DOCUMENT_NAME = "ProfilePicture"
+export const COLLECTION_NAME = "profilepictures"
+
 const profilePictureSchema = new Schema<ProfilePictureDoc>(
   {
     user: {
@@ -35,6 +38,6 @@ const profilePictureSchema = new Schema<ProfilePictureDoc>(
   },
 )
 
-const ProfilePicture = mongoose.model("ProfilePicture", profilePictureSchema)
+const ProfilePicture = mongoose.model(DOCUMENT_NAME, profilePictureSchema, COLLECTION_NAME)
 
 export default ProfilePicture

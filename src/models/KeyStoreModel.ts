@@ -1,5 +1,5 @@
 import { Schema, Types, model } from "mongoose"
-import type { UserDoc } from "./userModel.ts"
+import type { UserDoc } from "./UserModel.ts"
 
 export interface KeyStoreDoc {
   client: Types.ObjectId | UserDoc

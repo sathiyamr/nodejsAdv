@@ -1,5 +1,5 @@
 import type { Request } from "express"
-import type { UserDoc } from "../models/userModel.ts"
+import type { UserDoc } from "../models/UserModel.ts"
 import type { ApiKeyDoc } from "../models/ApiKeyModel.ts"
 import type { KeyStoreDoc } from "../models/KeyStoreModel.ts"
 import type { RoleDoc, ROLES } from "../models/RoleModel.ts"

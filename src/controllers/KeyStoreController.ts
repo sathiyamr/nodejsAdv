@@ -1,6 +1,6 @@
 import type { RequestHandler } from "express"
 import KeyStore, { type KeyStoreDoc } from "../models/KeyStoreModel.ts"
-import type { UserDoc } from "../models/userModel.ts"
+import type { UserDoc } from "../models/UserModel.ts"
 import asyncHandler from "express-async-handler"
 
 export const createKeyStore = async (
