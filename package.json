@@ -6,7 +6,7 @@
   "scripts": {
     "build": "tsc",
     "start": "node dist/server.js",
-    "dev": "concurrently -k \"tsc --watch\" \"nodemon dist/server.js\"",
+    "dev": "concurrently -k \"tsc --watch\" \"nodemon --inspect=9229 dist/server.js\"",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:seed": "tsc && node dist/database/seedApiKey.js",
@@ -26,6 +26,7 @@
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.7.3",
     "multer": "^2.4.0",
+    "redis": "^6.4.0",
     "winston": "^3.19.0",
     "winston-daily-rotate-file": "^5.0.0",
     "zod": "^4.6.5"

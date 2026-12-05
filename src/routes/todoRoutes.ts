@@ -15,7 +15,7 @@ import authorization from "../auth/authorization.ts"
 const router: Router = express.Router()
 
 router.use(apiKeyAuth)
-router.use(permissionVaidation(Permission.GENERAL))
+router.use(permissionVaidation(Permission.CREATE))
 router.use(authentication)
 
 router

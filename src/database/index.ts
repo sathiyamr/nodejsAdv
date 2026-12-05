@@ -1,6 +1,7 @@
 import mongoose from "mongoose"
 import { db } from "../config.ts"
 import Logger from "../core/Logger.ts"
+import { disconnectRedis } from "../cache/index.ts"
 
 const dbURI = `mongodb://${db.user}:${db.password}@${db.host}:${db.port}/${db.name}`
 
@@ -59,6 +60,8 @@ async function shutdown(signal: any) {
   try {
     await mongoose.connection.close()
     Logger.info("MongoDB connection closed")
+    await disconnectRedis()
+    Logger.info("Redis connection closed")
     process.exit(0)
   } catch (error) {
     Logger.error("Error during shutdown", error)
