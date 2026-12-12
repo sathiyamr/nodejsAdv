@@ -29,11 +29,21 @@ const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
     return
   }
 
-  if (err instanceof Error && err.name === "CastError") {
-    ApiError.handle(new NotFoundError("Resource Not Found"), res)
+  if (err instanceof SyntaxError && "type" in err && err.type === "entity.parse.failed") {
+    const jsonError = new BadRequestError("Invalid JSON payload")
+    ApiError.handle(jsonError, res)
+    logger.error(err)
     return
   }
 
+  if (err instanceof Error && err.name === "CastError") {
+    const notFoundError = new NotFoundError("Resource Not Found")
+    ApiError.handle(notFoundError, res)
+    logger.error(err)
+    return
+  }
+
+  logger.error(err)
   ApiError.handle(new InternalServerError(), res)
 }
 

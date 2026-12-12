@@ -9,6 +9,7 @@ import todoRoutes from "./routes/todoRoutes.ts"
 import profileRoutes from "./routes/profileRoutes.ts"
 import { UPLOADS_DIR } from "./config/uploadPaths.ts"
 import keyStoreRoutes from "./routes/keyStoreRoutes.ts"
+import SwaggerRoutes from "./swagger.ts"
 
 dotenv.config()
 
@@ -35,6 +36,8 @@ app.use("/api/users", userRoutes)
 app.use("/api/todos", todoRoutes)
 app.use("/api/profile", profileRoutes)
 app.use("/api/keystore", keyStoreRoutes)
+
+app.use("/api-doc", SwaggerRoutes)
 
 app.use(notFound)
 app.use(errorHandler)

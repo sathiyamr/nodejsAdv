@@ -59,7 +59,7 @@ const loginUser: RequestHandler = asyncHandler(async (req, res) => {
 })
 
 const refreshAccessToken: RequestHandler = asyncHandler(async (req, res) => {
-  const refreshToken = req.cookies?.refreshToken || req.body?.refreshToken
+  const refreshToken = req.body?.refreshToken
   if (!refreshToken) throw new BadRequestError("Refresh token is required")
 
   const decodedRefreshToken = await JWT.decode(refreshToken)

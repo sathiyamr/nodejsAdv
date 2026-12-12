@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Error Handling &amp; Logging Fix (errorMiddleware.ts)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #162032;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --green: #4ade80;
+      --green-soft: rgba(74, 222, 128, 0.12);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.12);
+      --red: #f87171;
+      --red-soft: rgba(248, 113, 113, 0.12);
+      --code-bg: #0b1120;
+      --radius: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 40px 24px 64px;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 24px;
+      margin-bottom: 32px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 2rem;
+      line-height: 1.25;
+      color: #f8fafc;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 1.02rem;
+    }
+
+    h2 {
+      margin-top: 38px;
+      margin-bottom: 14px;
+      font-size: 1.35rem;
+      color: #f8fafc;
+      border-left: 4px solid var(--accent);
+      padding-left: 12px;
+    }
+
+    h3 {
+      margin-top: 20px;
+      margin-bottom: 8px;
+      font-size: 1.05rem;
+      color: #f1f5f9;
+    }
+
+    p {
+      margin: 0 0 14px;
+    }
+
+    ul {
+      margin: 0 0 16px;
+      padding-left: 22px;
+    }
+
+    li {
+      margin-bottom: 6px;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--code-bg);
+      color: #e0f2fe;
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid #1e293b;
+    }
+
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      overflow-x: auto;
+      margin: 12px 0 20px;
+    }
+
+    pre code {
+      background: transparent;
+      border: none;
+      padding: 0;
+      font-size: 0.86rem;
+      line-height: 1.55;
+      color: #cbd5e1;
+      display: block;
+    }
+
+    .callout {
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      margin: 20px 0;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .callout.danger {
+      background: var(--red-soft);
+      border-color: rgba(248, 113, 113, 0.35);
+    }
+
+    .callout.success {
+      background: var(--green-soft);
+      border-color: rgba(74, 222, 128, 0.35);
+    }
+
+    .callout.warn {
+      background: var(--amber-soft);
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+
+    .callout-title {
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .callout.danger .callout-title { color: var(--red); }
+    .callout.success .callout-title { color: var(--green); }
+    .callout.warn .callout-title { color: var(--amber); }
+
+    .steps {
+      list-style: none;
+      padding: 0;
+      margin: 16px 0 24px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .steps li {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+    }
+
+    .step-num {
+      flex: 0 0 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      font-weight: 700;
+      font-size: 0.9rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 2px;
+    }
+
+    .code-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin: 16px 0 24px;
+    }
+
+    .code-panel-header {
+      padding: 10px 16px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .code-panel-header.before {
+      background: var(--red-soft);
+      color: var(--red);
+    }
+
+    .code-panel-header.after {
+      background: var(--green-soft);
+      color: var(--green);
+    }
+
+    .code-panel pre {
+      margin: 0;
+      border: none;
+      border-radius: 0;
+    }
+
+    .hl-bad {
+      background: rgba(248, 113, 113, 0.14);
+      border-left: 3px solid var(--red);
+      padding-left: 8px;
+      margin-left: -11px;
+      display: block;
+    }
+
+    .hl-good {
+      background: rgba(74, 222, 128, 0.12);
+      border-left: 3px solid var(--green);
+      padding-left: 8px;
+      margin-left: -11px;
+      display: block;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0 24px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      font-size: 0.94rem;
+    }
+
+    th {
+      background: var(--surface-alt);
+      color: #f8fafc;
+      font-weight: 600;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .tag-yes { color: var(--green); font-weight: 600; }
+    .tag-no { color: var(--red); font-weight: 600; }
+    .tag-warn { color: var(--amber); font-weight: 600; }
+
+    footer {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="badge">nodejsAdv &bull; Error Handling &amp; Logging</span>
+      <h1>Why Errors Were Not Displayed Anywhere &amp; How It Was Fixed</h1>
+      <p class="subtitle">
+        Full explanation, before/after code comparison, and request flow for <code>src/middleware/errorMiddleware.ts</code>.
+      </p>
+    </header>
+
+    <section>
+      <h2>1. What Happened</h2>
+      <p>
+        When sending malformed JSON to <code>POST http://localhost:8080/api/users/refresh</code>:
+      </p>
+      <pre><code>{
+    refreshToken: "eyJ...<newline>"
+}</code></pre>
+      <p>The API returned:</p>
+      <pre><code>{
+  "type": "INTERNAL_SERVER_ERROR",
+  "message": "Internal Server Error"
+}</code></pre>
+      <div class="callout danger">
+        <span class="callout-title">The Mystery</span>
+        <p style="margin-bottom: 0;">
+          Even though the server returned a <code>500</code> error, <strong>nothing</strong> was printed in the server terminal and <strong>nothing</strong> was written to <code>logs/application-YYYY-MM-DD.log</code>.
+        </p>
+      </div>
+    </section>
+
+    <section>
+      <h2>2. Step-by-Step: Why Nothing Was Displayed Anywhere</h2>
+      <ol class="steps">
+        <li>
+          <span class="step-num">1</span>
+          <div>
+            <strong>Express caught the error, so Node stayed silent:</strong><br />
+            In <code>src/app.ts</code> (line 43), <code>app.use(errorHandler)</code> is registered at the end of the app. Normally Node prints an uncaught error stack trace only if nothing catches it. Once Express passes an error into your 4-argument <code>errorHandler</code>, Express considers it handled and prints nothing on its own.
+          </div>
+        </li>
+        <li>
+          <span class="step-num">2</span>
+          <div>
+            <strong>Winston only logs when <code>logger.error(...)</code> is called:</strong><br />
+            In <code>src/core/Logger.ts</code>, Winston writes to both <code>transports.Console</code> (terminal) and <code>DailyRotateFile</code> (<code>logs/application-%DATE%.log</code>) <em>only</em> when your code explicitly calls <code>logger.error(...)</code>.
+          </div>
+        </li>
+        <li>
+          <span class="step-num">3</span>
+          <div>
+            <strong><code>express.json()</code> threw a built-in <code>SyntaxError</code>:</strong><br />
+            Because <code>refreshToken</code> was unquoted and had a raw newline inside the string, <code>app.use(express.json())</code> (<code>src/app.ts</code>, line 26) failed to parse the body and threw a JavaScript <code>SyntaxError</code> with <code>type: "entity.parse.failed"</code>.
+          </div>
+        </li>
+        <li>
+          <span class="step-num">4</span>
+          <div>
+            <strong>The error bypassed <code>ApiError</code> and hit the unlogged fallback:</strong><br />
+            A built-in <code>SyntaxError</code> is <strong>not</strong> an <code>ApiError</code>, <strong>not</strong> a <code>MulterError</code>, and <strong>not</strong> a <code>CastError</code>. So it fell straight through to the last line of <code>errorHandler</code>, which sent a generic <code>new InternalServerError()</code> response and <strong>never called <code>logger.error(err)</code></strong>.
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>3. Existing Code (Before the Fix)</h2>
+      <p>
+        In the original <code>src/middleware/errorMiddleware.ts</code>, only <code>ApiError</code> and <code>MulterError</code> called <code>logger.error(...)</code>. Both <code>CastError</code> and the final fallback returned responses silently:
+      </p>
+
+      <div class="code-panel">
+        <div class="code-panel-header before">
+          <span>BEFORE &mdash; src/middleware/errorMiddleware.ts</span>
+          <span>Silent on 500 &amp; CastError</span>
+        </div>
+        <pre><code>import type { ErrorRequestHandler, RequestHandler } from "express"
+import multer from "multer"
+import { ApiError } from "../core/ApiError.ts"
+import { BadRequestError, InternalServerError, NotFoundError } from "../core/CustomErrorHandler.ts"
+import logger from "../core/Logger.ts"
+
+const errorHandler: ErrorRequestHandler = (err, req, res, next) =&gt; {
+  if (res.headersSent) {
+    next(err)
+    return
+  }
+
+  if (err instanceof ApiError) {
+    ApiError.handle(err, res)
+    logger.error(err)
+    return
+  }
+
+  if (err instanceof multer.MulterError) {
+    const message =
+      err.code === "LIMIT_FILE_SIZE"
+        ? "Profile picture must be 5 MB or smaller"
+        : err.code === "LIMIT_UNEXPECTED_FILE"
+          ? "Upload one image using the profilePicture field"
+          : err.message
+    const uploadError = new BadRequestError(message)
+    ApiError.handle(uploadError, res)
+    logger.error(uploadError)
+    return
+  }
+
+<span class="hl-bad">  if (err instanceof Error &amp;&amp; err.name === "CastError") {
+    ApiError.handle(new NotFoundError("Resource Not Found"), res)
+    return
+  }
+
+  ApiError.handle(new InternalServerError(), res) // &lt;-- No logger.error(err), and SyntaxError fell here!</span>
+}
+
+const notFound: RequestHandler = (req, res, next) =&gt; {
+  const error = new NotFoundError(`Not Found: ${req.originalUrl}`)
+  next(error)
+}
+
+export { errorHandler, notFound }</code></pre>
+      </div>
+    </section>
+
+    <section>
+      <h2>4. Fixed Code (After the Fix)</h2>
+      <p>
+        The updated <code>src/middleware/errorMiddleware.ts</code> logs every non-<code>ApiError</code> exception with its full stack trace and turns malformed JSON into a clean <code>400 Bad Request</code>:
+      </p>
+
+      <div class="code-panel">
+        <div class="code-panel-header after">
+          <span>AFTER &mdash; src/middleware/errorMiddleware.ts</span>
+          <span>All errors logged + proper 400 for invalid JSON</span>
+        </div>
+        <pre><code>import type { ErrorRequestHandler, RequestHandler } from "express"
+import multer from "multer"
+import { ApiError } from "../core/ApiError.ts"
+import { BadRequestError, InternalServerError, NotFoundError } from "../core/CustomErrorHandler.ts"
+import logger from "../core/Logger.ts"
+
+const errorHandler: ErrorRequestHandler = (err, req, res, next) =&gt; {
+  if (res.headersSent) {
+    next(err)
+    return
+  }
+
+  if (err instanceof ApiError) {
+    ApiError.handle(err, res)
+    logger.error(err)
+    return
+  }
+
+  if (err instanceof multer.MulterError) {
+    const message =
+      err.code === "LIMIT_FILE_SIZE"
+        ? "Profile picture must be 5 MB or smaller"
+        : err.code === "LIMIT_UNEXPECTED_FILE"
+          ? "Upload one image using the profilePicture field"
+          : err.message
+    const uploadError = new BadRequestError(message)
+    ApiError.handle(uploadError, res)
+    logger.error(uploadError)
+    return
+  }
+
+<span class="hl-good">  if (err instanceof SyntaxError &amp;&amp; "type" in err &amp;&amp; err.type === "entity.parse.failed") {
+    const jsonError = new BadRequestError("Invalid JSON payload")
+    ApiError.handle(jsonError, res)
+    logger.error(err)
+    return
+  }
+
+  if (err instanceof Error &amp;&amp; err.name === "CastError") {
+    const notFoundError = new NotFoundError("Resource Not Found")
+    ApiError.handle(notFoundError, res)
+    logger.error(err)
+    return
+  }
+
+  logger.error(err)
+  ApiError.handle(new InternalServerError(), res)</span>
+}
+
+const notFound: RequestHandler = (req, res, next) =&gt; {
+  const error = new NotFoundError(`Not Found: ${req.originalUrl}`)
+  next(error)
+}
+
+export { errorHandler, notFound }</code></pre>
+      </div>
+
+      <div class="callout success">
+        <span class="callout-title">Why <code>logger.error(err)</code> instead of <code>logger.error(jsonError)</code>?</span>
+        <p style="margin-bottom: 0;">
+          Logging the original <code>err</code> preserves the real error message and stack trace (for example, <code>SyntaxError: Unexpected token...</code>) in your terminal and <code>logs/application-*.log</code>, while <code>ApiError.handle(jsonError, res)</code> still sends a clean, safe message to the client.
+        </p>
+      </div>
+    </section>
+
+    <section>
+      <h2>5. Before vs. After Comparison</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Error Type</th>
+            <th>Before Fix (Response &amp; Logs)</th>
+            <th>After Fix (Response &amp; Logs)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Custom <code>ApiError</code> (<code>BadRequestError</code>, <code>UnauthorizedError</code>, etc.)</td>
+            <td><span class="tag-yes">Proper 4xx/5xx &bull; Logged</span></td>
+            <td><span class="tag-yes">Proper 4xx/5xx &bull; Logged</span></td>
+          </tr>
+          <tr>
+            <td><code>multer.MulterError</code></td>
+            <td><span class="tag-yes">400 &bull; Logged</span></td>
+            <td><span class="tag-yes">400 &bull; Logged</span></td>
+          </tr>
+          <tr>
+            <td>Malformed JSON (<code>SyntaxError</code> / <code>entity.parse.failed</code>)</td>
+            <td><span class="tag-no">500 Internal Server Error &bull; No logs</span></td>
+            <td><span class="tag-yes">400 Invalid JSON payload &bull; Logged with stack</span></td>
+          </tr>
+          <tr>
+            <td>Mongoose <code>CastError</code></td>
+            <td><span class="tag-warn">404 Resource Not Found &bull; No logs</span></td>
+            <td><span class="tag-yes">404 Resource Not Found &bull; Logged with stack</span></td>
+          </tr>
+          <tr>
+            <td>Any unexpected crash (<code>TypeError</code>, DB/Redis failure, etc.)</td>
+            <td><span class="tag-no">500 Internal Server Error &bull; No logs</span></td>
+            <td><span class="tag-yes">500 Internal Server Error &bull; Logged with stack</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <footer>
+      Standalone HTML documentation for <code>nodejsAdv</code> &mdash; open directly in any browser.
+    </footer>
+  </div>
+</body>
+</html>
