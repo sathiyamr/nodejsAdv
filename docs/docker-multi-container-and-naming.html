@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multi-Container Docker Compose &amp; Auto Container Naming</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #162032;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --green: #4ade80;
+      --green-soft: rgba(74, 222, 128, 0.12);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.12);
+      --purple: #c084fc;
+      --purple-soft: rgba(192, 132, 252, 0.12);
+      --red: #f87171;
+      --red-soft: rgba(248, 113, 113, 0.12);
+      --code-bg: #0b1120;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.68;
+    }
+
+    .container {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 40px 24px 68px;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 24px;
+      margin-bottom: 32px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 2rem;
+      line-height: 1.25;
+      color: #f8fafc;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 1.02rem;
+    }
+
+    section {
+      margin-bottom: 44px;
+    }
+
+    .qa-header {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 18px;
+    }
+
+    .q-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--amber);
+      margin-bottom: 4px;
+    }
+
+    .qa-header h2 {
+      margin: 0;
+      font-size: 1.28rem;
+      color: #f8fafc;
+      line-height: 1.35;
+    }
+
+    h3 {
+      margin-top: 22px;
+      margin-bottom: 8px;
+      font-size: 1.08rem;
+      color: #f1f5f9;
+    }
+
+    p {
+      margin: 0 0 14px;
+    }
+
+    ul, ol {
+      margin: 0 0 16px;
+      padding-left: 22px;
+    }
+
+    li {
+      margin-bottom: 7px;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--code-bg);
+      color: #e0f2fe;
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid #1e293b;
+    }
+
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88rem;
+      line-height: 1.55;
+      color: #e2e8f0;
+      margin: 14px 0 20px;
+    }
+
+    .diagram-box {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin: 18px 0 22px;
+    }
+
+    .diagram-caption {
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 10px;
+      margin-bottom: 0;
+    }
+
+    .diagram-box svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+      margin: 16px 0 22px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .card-badge {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .b-blue { background: var(--accent-soft); color: var(--accent); }
+    .b-green { background: var(--green-soft); color: var(--green); }
+    .b-amber { background: var(--amber-soft); color: var(--amber); }
+    .b-purple { background: var(--purple-soft); color: var(--purple); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0 22px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      font-size: 0.94rem;
+    }
+
+    th {
+      background: var(--surface-alt);
+      color: #f8fafc;
+      font-weight: 600;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .callout {
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin: 18px 0;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .callout.info {
+      background: var(--accent-soft);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .callout.success {
+      background: var(--green-soft);
+      border-color: rgba(74, 222, 128, 0.35);
+    }
+
+    .callout.warn {
+      background: var(--amber-soft);
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+
+    .callout-title {
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .callout.info .callout-title { color: var(--accent); }
+    .callout.success .callout-title { color: var(--green); }
+    .callout.warn .callout-title { color: var(--amber); }
+
+    footer {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="badge">nodejsAdv &bull; Docker Compose Q&amp;A</span>
+      <h1>Multi-Container YAML &amp; Automatic Container Naming</h1>
+      <p class="subtitle">
+        Focused notes covering running multiple containers from a single <code>docker-compose.yml</code> file and how Docker Compose names containers when <code>container_name</code> is omitted.
+      </p>
+    </header>
+
+    <!-- DISCUSSION 1 -->
+    <section id="multi-container">
+      <div class="qa-header">
+        <span class="q-tag">Discussion 1</span>
+        <h2>Can we create multiple Docker containers within the same YAML file (<code>docker-compose.yml</code>)?</h2>
+      </div>
+
+      <p>
+        <strong>Yes, 100% &mdash; that is the core purpose of <code>docker-compose.yml</code>!</strong> ("Compose" literally means combining multiple containers into one application stack.)
+      </p>
+
+      <p>There are two ways to create multiple containers from the same YAML file:</p>
+
+      <!-- SVG 1: Two Multi-Container Approaches -->
+      <div class="diagram-box">
+        <svg viewBox="0 0 920 275" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Two ways to run multiple containers from one docker-compose.yml">
+          <defs>
+            <marker id="arrBlue" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L9,3 z" fill="#38bdf8" />
+            </marker>
+            <marker id="arrGreen" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L9,3 z" fill="#4ade80" />
+            </marker>
+          </defs>
+
+          <!-- Way 1 -->
+          <rect x="20" y="18" width="425" height="238" rx="14" fill="#162032" stroke="#38bdf8" stroke-width="2" />
+          <text x="232" y="46" text-anchor="middle" fill="#38bdf8" font-size="13.5" font-weight="700">WAY 1: Multiple Different Services</text>
+          <text x="232" y="65" text-anchor="middle" fill="#94a3b8" font-size="11.5">docker compose up -d</text>
+
+          <rect x="42" y="84" width="116" height="96" rx="10" fill="#1e293b" stroke="#4ade80" stroke-width="1.8" />
+          <text x="100" y="114" text-anchor="middle" fill="#4ade80" font-size="12" font-weight="700">api</text>
+          <text x="100" y="135" text-anchor="middle" fill="#f8fafc" font-size="12">Node.js App</text>
+          <text x="100" y="156" text-anchor="middle" fill="#94a3b8" font-size="11">:8080</text>
+
+          <rect x="174" y="84" width="116" height="96" rx="10" fill="#1e293b" stroke="#fbbf24" stroke-width="1.8" />
+          <text x="232" y="114" text-anchor="middle" fill="#fbbf24" font-size="12" font-weight="700">redis</text>
+          <text x="232" y="135" text-anchor="middle" fill="#f8fafc" font-size="12">Redis Stack</text>
+          <text x="232" y="156" text-anchor="middle" fill="#94a3b8" font-size="11">:6379 / :8001</text>
+
+          <rect x="306" y="84" width="116" height="96" rx="10" fill="#1e293b" stroke="#c084fc" stroke-width="1.8" />
+          <text x="364" y="114" text-anchor="middle" fill="#c084fc" font-size="12" font-weight="700">mongo</text>
+          <text x="364" y="135" text-anchor="middle" fill="#f8fafc" font-size="12">MongoDB</text>
+          <text x="364" y="156" text-anchor="middle" fill="#94a3b8" font-size="11">:27017</text>
+
+          <text x="232" y="212" text-anchor="middle" fill="#e2e8f0" font-size="12">Creates 3 containers + 1 shared Docker network</text>
+          <text x="232" y="232" text-anchor="middle" fill="#94a3b8" font-size="11">(api talks to redis:6379 &amp; mongo:27017)</text>
+
+          <!-- Way 2 -->
+          <rect x="475" y="18" width="425" height="238" rx="14" fill="#162032" stroke="#4ade80" stroke-width="2" />
+          <text x="687" y="46" text-anchor="middle" fill="#4ade80" font-size="13.5" font-weight="700">WAY 2: Multiple Replicas of One Service</text>
+          <text x="687" y="65" text-anchor="middle" fill="#94a3b8" font-size="11.5">docker compose up -d --scale api=3</text>
+
+          <rect x="498" y="84" width="116" height="96" rx="10" fill="#1e293b" stroke="#4ade80" stroke-width="1.8" />
+          <text x="556" y="114" text-anchor="middle" fill="#4ade80" font-size="12" font-weight="700">Copy #1</text>
+          <text x="556" y="136" text-anchor="middle" fill="#f8fafc" font-size="11.5">nodejsadv-api-1</text>
+          <text x="556" y="158" text-anchor="middle" fill="#94a3b8" font-size="11">172.18.0.2</text>
+
+          <rect x="630" y="84" width="116" height="96" rx="10" fill="#1e293b" stroke="#4ade80" stroke-width="1.8" />
+          <text x="688" y="114" text-anchor="middle" fill="#4ade80" font-size="12" font-weight="700">Copy #2</text>
+          <text x="688" y="136" text-anchor="middle" fill="#f8fafc" font-size="11.5">nodejsadv-api-2</text>
+          <text x="688" y="158" text-anchor="middle" fill="#94a3b8" font-size="11">172.18.0.3</text>
+
+          <rect x="762" y="84" width="116" height="96" rx="10" fill="#1e293b" stroke="#4ade80" stroke-width="1.8" />
+          <text x="820" y="114" text-anchor="middle" fill="#4ade80" font-size="12" font-weight="700">Copy #3</text>
+          <text x="820" y="136" text-anchor="middle" fill="#f8fafc" font-size="11.5">nodejsadv-api-3</text>
+          <text x="820" y="158" text-anchor="middle" fill="#94a3b8" font-size="11">172.18.0.4</text>
+
+          <text x="687" y="212" text-anchor="middle" fill="#e2e8f0" font-size="12">Requires NO fixed container_name or host port</text>
+          <text x="687" y="232" text-anchor="middle" fill="#94a3b8" font-size="11">(Usually placed behind Nginx reverse proxy)</text>
+        </svg>
+        <p class="diagram-caption">Figure 1: A single <code>docker-compose.yml</code> can orchestrate different services together (left) or scale multiple copies of one service (right).</p>
+      </div>
+
+      <h3>1. Multiple Different Containers (e.g., Node.js + Redis + MongoDB)</h3>
+      <p>List each service directly under <code>services:</code> in the same <code>docker-compose.yml</code>:</p>
+
+      <pre>services:
+  api:                             # Container 1: Your Node.js backend
+    build: .
+    container_name: nodejs-api
+    ports:
+      - "8080:8080"
+    environment:
+      REDIS_HOST: redis            # &lt;-- Connects using the "redis" service name below
+      REDIS_PORT: 6379
+      DB_HOST: mongo               # &lt;-- Connects using the "mongo" service name below
+      DB_PORT: 27017
+    depends_on:
+      - redis
+      - mongo
+
+  redis:                           # Container 2: Redis
+    image: redis/redis-stack:latest
+    container_name: redis-stack
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+      - "8001:8001"
+    environment:
+      REDIS_ARGS: "--requirepass ${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env}"
+    volumes:
+      - redis_data:/data
+
+  mongo:                           # Container 3: MongoDB
+    image: mongo:7
+    container_name: mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+volumes:
+  redis_data:
+  mongo_data:</pre>
+
+      <p>When you run <code>docker compose up -d</code>, Docker automatically:</p>
+      <ul>
+        <li>Creates all <strong>3 separate containers</strong> (<code>nodejs-api</code>, <code>redis-stack</code>, <code>mongodb</code>).</li>
+        <li>Creates <strong>1 shared Docker network</strong> so <code>api</code> can talk to <code>redis:6379</code> and <code>mongo:27017</code> by service name.</li>
+        <li>Creates <strong>2 persistent volumes</strong> (<code>redis_data</code>, <code>mongo_data</code>).</li>
+      </ul>
+      <p>Running <code>docker compose down</code> stops and removes all 3 containers together while keeping your <code>redis_data</code> and <code>mongo_data</code> volumes intact.</p>
+
+      <h3>2. Multiple Copies (Replicas) of the Same Service</h3>
+      <p>You can launch multiple copies of a service from the same YAML file using <code>--scale</code>:</p>
+      <pre>docker compose up -d --scale api=3</pre>
+
+      <div class="callout warn">
+        <span class="callout-title">Two Rules When Scaling With <code>--scale</code></span>
+        <ul style="margin-bottom: 0;">
+          <li><strong>Remove <code>container_name:</code></strong> from the scaled service &mdash; two containers cannot have the exact same container name.</li>
+          <li><strong>Remove fixed host <code>ports:</code></strong> (like <code>"8080:8080"</code>) from the scaled service &mdash; three containers cannot all bind Windows port <code>8080</code> at the same time. In production, an Nginx container sits in front on port <code>8080</code> and forwards traffic internally to <code>api:8080</code>.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- DISCUSSION 2 -->
+    <section id="auto-naming">
+      <div class="qa-header">
+        <span class="q-tag">Discussion 2</span>
+        <h2>If there is no <code>container_name:</code>, what will the container names be for the service <code>api</code>?</h2>
+      </div>
+
+      <p>
+        When <code>container_name:</code> is omitted, Docker Compose automatically generates names using this pattern:
+      </p>
+      <pre>&lt;folder-name&gt;-&lt;service-name&gt;-&lt;number&gt;</pre>
+      <p><em>(The project folder name is automatically converted to lowercase.)</em></p>
+
+      <!-- SVG 2: Anatomy of Automatic Name -->
+      <div class="diagram-box">
+        <svg viewBox="0 0 920 205" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Breakdown of automatic Docker Compose container naming nodejsadv-api-1">
+          <!-- Formula Banner -->
+          <rect x="110" y="20" width="210" height="72" rx="12" fill="#162032" stroke="#38bdf8" stroke-width="2" />
+          <text x="215" y="51" text-anchor="middle" fill="#38bdf8" font-size="22" font-weight="800">nodejsadv</text>
+          <text x="215" y="75" text-anchor="middle" fill="#94a3b8" font-size="12">Folder name (nodejsAdv)</text>
+
+          <text x="342" y="60" text-anchor="middle" fill="#f8fafc" font-size="26" font-weight="700">-</text>
+
+          <rect x="364" y="20" width="190" height="72" rx="12" fill="#162032" stroke="#4ade80" stroke-width="2" />
+          <text x="459" y="51" text-anchor="middle" fill="#4ade80" font-size="22" font-weight="800">api</text>
+          <text x="459" y="75" text-anchor="middle" fill="#94a3b8" font-size="12">Service key under services:</text>
+
+          <text x="576" y="60" text-anchor="middle" fill="#f8fafc" font-size="26" font-weight="700">-</text>
+
+          <rect x="598" y="20" width="210" height="72" rx="12" fill="#162032" stroke="#fbbf24" stroke-width="2" />
+          <text x="703" y="51" text-anchor="middle" fill="#fbbf24" font-size="22" font-weight="800">1</text>
+          <text x="703" y="75" text-anchor="middle" fill="#94a3b8" font-size="12">Replica index (1, 2, 3...)</text>
+
+          <!-- Result pill -->
+          <rect x="210" y="122" width="500" height="62" rx="12" fill="#1e293b" stroke="#334155" stroke-width="1.8" />
+          <text x="460" y="148" text-anchor="middle" fill="#f8fafc" font-size="15" font-weight="700">
+            Result in docker ps: nodejsadv-api-1
+          </text>
+          <text x="460" y="170" text-anchor="middle" fill="#94a3b8" font-size="12">
+            With --scale api=3 &rarr; nodejsadv-api-1, nodejsadv-api-2, nodejsadv-api-3
+          </text>
+        </svg>
+        <p class="diagram-caption">Figure 2: Automatic container naming format in modern Docker Compose (v2) inside the <code>nodejsAdv</code> folder.</p>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Command Run in <code>nodejsAdv</code></th>
+            <th>Generated Container Name(s)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>docker compose up -d</code> (1 container)</td>
+            <td><code>nodejsadv-api-1</code></td>
+          </tr>
+          <tr>
+            <td><code>docker compose up -d --scale api=3</code> (3 replicas)</td>
+            <td><code>nodejsadv-api-1</code>, <code>nodejsadv-api-2</code>, <code>nodejsadv-api-3</code></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <p style="color: var(--muted); font-size: 0.93rem;">
+        <em>Note: Older Docker Compose v1 used underscores (<code>nodejsadv_api_1</code>), whereas modern Docker Compose (<code>docker compose</code>) uses hyphens (<code>nodejsadv-api-1</code>).</em>
+      </p>
+
+      <div class="grid-2">
+        <div class="card">
+          <span class="card-badge b-blue">CLI Commands Stay Simple</span>
+          <h3 style="margin-top: 0;">You still type <code>api</code></h3>
+          <p style="margin-bottom: 0;">
+            Even though the container is named <code>nodejsadv-api-1</code>, commands like <code>docker compose logs api</code> or <code>docker compose restart api</code> automatically target the replica(s) of <code>api</code>.
+          </p>
+        </div>
+        <div class="card">
+          <span class="card-badge b-green">Automatic Load Balancing</span>
+          <h3 style="margin-top: 0;">DNS balances across <code>-1</code>, <code>-2</code>, <code>-3</code></h3>
+          <p style="margin-bottom: 0;">
+            When another container (like Nginx) connects to <code>http://api:8080</code> over the Docker network, Docker's built-in DNS resolves <code>api</code> and distributes requests across <code>nodejsadv-api-1</code>, <code>-2</code>, and <code>-3</code>.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      Standalone HTML documentation created for the <code>nodejsAdv</code> project &mdash; covers Multi-Container Compose YAML &amp; Automatic Container Naming.
+    </footer>
+  </div>
+</body>
+</html>

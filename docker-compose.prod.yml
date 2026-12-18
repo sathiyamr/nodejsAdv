@@ -1,0 +1,65 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: nodejs-api-prod
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8080}:${PORT:-8080}"
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      REDIS_HOST: redis
+      DB_HOST: mongo
+      DB_AUTH_SOURCE: ${DB_AUTH_SOURCE:-admin}
+    volumes:
+      # Persist runtime-generated files without mounting source code
+      - uploads_prod_data:/app/uploads
+      - logs_prod_data:/app/logs
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  redis:
+    image: redis/redis-stack:latest
+    container_name: redis-stack-prod
+    restart: unless-stopped
+    # No public ports exposed in production; reachable by api via redis:6379
+    environment:
+      REDIS_ARGS: "--requirepass ${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env}"
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env}
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    volumes:
+      - redis_prod_data:/data
+
+  mongo:
+    image: mongo:7
+    container_name: mongodb-prod
+    restart: unless-stopped
+    # No public ports exposed in production; reachable by api via mongo:27017
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${DB_USER:?DB_USER must be set in .env}
+      MONGO_INITDB_ROOT_PASSWORD: ${DB_USER_PWD:?DB_USER_PWD must be set in .env}
+      MONGO_INITDB_DATABASE: ${DB_NAME:?DB_NAME must be set in .env}
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    volumes:
+      - mongo_prod_data:/data/db
+
+volumes:
+  redis_prod_data:
+  mongo_prod_data:
+  uploads_prod_data:
+  logs_prod_data:

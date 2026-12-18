@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Local Code in Docker: Bind Mount vs. Copy &amp; Global Industry Practice</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #162032;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --green: #4ade80;
+      --green-soft: rgba(74, 222, 128, 0.12);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.12);
+      --purple: #c084fc;
+      --purple-soft: rgba(192, 132, 252, 0.12);
+      --red: #f87171;
+      --red-soft: rgba(248, 113, 113, 0.12);
+      --code-bg: #0b1120;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.68;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 40px 24px 72px;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 24px;
+      margin-bottom: 30px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 2rem;
+      line-height: 1.25;
+      color: #f8fafc;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 1.02rem;
+    }
+
+    .toc {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 22px;
+      margin-bottom: 34px;
+    }
+
+    .toc-title {
+      font-weight: 700;
+      color: #f8fafc;
+      margin-bottom: 10px;
+      font-size: 0.96rem;
+    }
+
+    .toc ol {
+      margin: 0;
+      padding-left: 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 6px 24px;
+    }
+
+    .toc a {
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.93rem;
+    }
+
+    .toc a:hover {
+      text-decoration: underline;
+    }
+
+    section {
+      margin-bottom: 44px;
+    }
+
+    .qa-header {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 18px;
+    }
+
+    .q-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--amber);
+      margin-bottom: 4px;
+    }
+
+    .qa-header h2 {
+      margin: 0;
+      font-size: 1.28rem;
+      color: #f8fafc;
+      line-height: 1.35;
+    }
+
+    h3 {
+      margin-top: 22px;
+      margin-bottom: 8px;
+      font-size: 1.08rem;
+      color: #f1f5f9;
+    }
+
+    p {
+      margin: 0 0 14px;
+    }
+
+    ul, ol {
+      margin: 0 0 16px;
+      padding-left: 22px;
+    }
+
+    li {
+      margin-bottom: 7px;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--code-bg);
+      color: #e0f2fe;
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid #1e293b;
+    }
+
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88rem;
+      line-height: 1.55;
+      color: #e2e8f0;
+      margin: 14px 0 20px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+      margin: 16px 0 22px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .card-badge {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .b-blue { background: var(--accent-soft); color: var(--accent); }
+    .b-green { background: var(--green-soft); color: var(--green); }
+    .b-amber { background: var(--amber-soft); color: var(--amber); }
+    .b-purple { background: var(--purple-soft); color: var(--purple); }
+    .b-red { background: var(--red-soft); color: var(--red); }
+
+    .diagram-box {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin: 18px 0 22px;
+    }
+
+    .diagram-caption {
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 10px;
+      margin-bottom: 0;
+    }
+
+    .diagram-box svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0 22px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      font-size: 0.94rem;
+    }
+
+    th {
+      background: var(--surface-alt);
+      color: #f8fafc;
+      font-weight: 600;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .callout {
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin: 18px 0;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .callout.info {
+      background: var(--accent-soft);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .callout.success {
+      background: var(--green-soft);
+      border-color: rgba(74, 222, 128, 0.35);
+    }
+
+    .callout.warn {
+      background: var(--amber-soft);
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+
+    .callout.danger {
+      background: var(--red-soft);
+      border-color: rgba(248, 113, 113, 0.35);
+    }
+
+    .callout-title {
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .callout.info .callout-title { color: var(--accent); }
+    .callout.success .callout-title { color: var(--green); }
+    .callout.warn .callout-title { color: var(--amber); }
+    .callout.danger .callout-title { color: var(--red); }
+
+    footer {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="badge">nodejsAdv &bull; Global Docker Best Practices</span>
+      <h1>Local Code in Docker: Mount vs. Copy &amp; Industry Standard Workflow</h1>
+      <p class="subtitle">
+        When you have local Node.js/TypeScript code on your machine, should you copy-paste it into a container, mount your local folder, or build an image? Here is how real engineering teams worldwide handle both Development and Production.
+      </p>
+    </header>
+
+    <nav class="toc">
+      <div class="toc-title">What This Guide Covers</div>
+      <ol>
+        <li><a href="#s1">The Short Answer: Development vs. Production</a></li>
+        <li><a href="#s2">Why Teams NEVER Copy-Paste Into a Running Container</a></li>
+        <li><a href="#s3">Global Standard for Local Development (2 Patterns + Bind Mounts)</a></li>
+        <li><a href="#s4">The Crucial Windows Trap: Protecting <code>node_modules</code></a></li>
+        <li><a href="#s5">Global Standard for Production (<code>Dockerfile</code> + <code>COPY</code> + CI/CD)</a></li>
+        <li><a href="#s6">Summary Matrix: Which Approach When?</a></li>
+      </ol>
+    </nav>
+
+    <!-- SECTION 1 -->
+    <section id="s1">
+      <div class="qa-header">
+        <span class="q-tag">Core Question</span>
+        <h2>Should I copy-paste my code into the Docker container, or mount my local folder? What do organizations globally follow?</h2>
+      </div>
+
+      <p>
+        <strong>Organizations globally use BOTH &mdash; depending on whether it is Local Development or Production:</strong>
+      </p>
+
+      <div class="grid-2">
+        <div class="card">
+          <span class="card-badge b-blue">Local Development (Your Laptop)</span>
+          <h3 style="margin-top: 0;">Mount Local Folder (or Run Node Locally)</h3>
+          <p style="margin-bottom: 0;">
+            In development, rebuilding a Docker image every time you change 1 line of code is painfully slow. Teams either run <strong>Node.js locally + DBs in Docker</strong>, or mount their local folder into the Node container using a <strong>Bind Mount</strong> (<code>.:/app</code>) so edits in VS Code hot-reload immediately.
+          </p>
+        </div>
+        <div class="card">
+          <span class="card-badge b-green">Staging &amp; Production (AWS / Cloud)</span>
+          <h3 style="margin-top: 0;">Bake Code Into Image (<code>COPY</code> in Dockerfile)</h3>
+          <p style="margin-bottom: 0;">
+            In production, you <strong>never mount a local folder</strong>. A CI/CD pipeline runs <code>docker build</code>, executes <code>COPY . .</code> and <code>tsc</code> inside a <code>Dockerfile</code>, and pushes a self-contained, immutable image (e.g. <code>my-api:v1.2.0</code>) to a registry. Servers run that exact image.
+          </p>
+        </div>
+      </div>
+
+      <!-- SVG 1: Dev vs Prod -->
+      <div class="diagram-box">
+        <svg viewBox="0 0 920 290" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Comparison between Development Bind Mount and Production Immutable Image Build">
+          <defs>
+            <marker id="arrB1" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L9,3 z" fill="#38bdf8" />
+            </marker>
+            <marker id="arrG1" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L9,3 z" fill="#4ade80" />
+            </marker>
+          </defs>
+
+          <!-- Left: Development -->
+          <rect x="20" y="18" width="425" height="252" rx="14" fill="#162032" stroke="#38bdf8" stroke-width="2" />
+          <text x="232" y="46" text-anchor="middle" fill="#38bdf8" font-size="14" font-weight="700">DEVELOPMENT (Bind Mount = Live Mirror)</text>
+
+          <rect x="44" y="74" width="150" height="105" rx="10" fill="#1e293b" stroke="#94a3b8" stroke-width="1.6" />
+          <text x="119" y="102" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">Windows Folder</text>
+          <text x="119" y="124" text-anchor="middle" fill="#38bdf8" font-size="12">src/*.ts</text>
+          <text x="119" y="146" text-anchor="middle" fill="#94a3b8" font-size="11">Edit &amp; save in</text>
+          <text x="119" y="162" text-anchor="middle" fill="#94a3b8" font-size="11">VS Code</text>
+
+          <rect x="268" y="74" width="154" height="105" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="1.6" />
+          <text x="345" y="102" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">Dev Container</text>
+          <text x="345" y="124" text-anchor="middle" fill="#4ade80" font-size="12">/app/src/*.ts</text>
+          <text x="345" y="146" text-anchor="middle" fill="#94a3b8" font-size="11">nodemon / tsc --watch</text>
+          <text x="345" y="162" text-anchor="middle" fill="#94a3b8" font-size="11">restarts instantly!</text>
+
+          <line x1="194" y1="126" x2="262" y2="126" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arrB1)" />
+          <text x="230" y="114" text-anchor="middle" fill="#fbbf24" font-size="11" font-weight="700">.:/app</text>
+          <text x="232" y="212" text-anchor="middle" fill="#e2e8f0" font-size="12">Live sync &mdash; NO image rebuild on edit.</text>
+          <text x="232" y="233" text-anchor="middle" fill="#94a3b8" font-size="11">Container sees changes in real time.</text>
+
+          <!-- Right: Production -->
+          <rect x="475" y="18" width="425" height="252" rx="14" fill="#162032" stroke="#4ade80" stroke-width="2" />
+          <text x="687" y="46" text-anchor="middle" fill="#4ade80" font-size="14" font-weight="700">PRODUCTION (Dockerfile COPY = Frozen Snapshot)</text>
+
+          <rect x="498" y="74" width="150" height="105" rx="10" fill="#1e293b" stroke="#c084fc" stroke-width="1.6" />
+          <text x="573" y="102" text-anchor="middle" fill="#c084fc" font-size="13" font-weight="700">docker build</text>
+          <text x="573" y="124" text-anchor="middle" fill="#f8fafc" font-size="12">COPY . .</text>
+          <text x="573" y="144" text-anchor="middle" fill="#f8fafc" font-size="12">pnpm build (tsc)</text>
+          <text x="573" y="164" text-anchor="middle" fill="#94a3b8" font-size="11">Creates dist/</text>
+
+          <rect x="722" y="74" width="156" height="105" rx="10" fill="#1e293b" stroke="#4ade80" stroke-width="1.6" />
+          <text x="800" y="102" text-anchor="middle" fill="#4ade80" font-size="13" font-weight="700">Prod Image</text>
+          <text x="800" y="124" text-anchor="middle" fill="#f8fafc" font-size="12">my-api:v1.4.2</text>
+          <text x="800" y="146" text-anchor="middle" fill="#94a3b8" font-size="11">Self-contained</text>
+          <text x="800" y="162" text-anchor="middle" fill="#94a3b8" font-size="11">Runs anywhere identically</text>
+
+          <line x1="648" y1="126" x2="716" y2="126" stroke="#4ade80" stroke-width="2.5" marker-end="url(#arrG1)" />
+          <text x="687" y="212" text-anchor="middle" fill="#e2e8f0" font-size="12">Zero host mounts &mdash; code is baked inside image.</text>
+          <text x="687" y="233" text-anchor="middle" fill="#94a3b8" font-size="11">Safe scaling (--scale api=5) &amp; instant rollback.</text>
+        </svg>
+        <p class="diagram-caption">Figure 1: Development mounts your live folder for speed; Production bakes compiled code into an immutable Docker image for reliability.</p>
+      </div>
+    </section>
+
+    <!-- SECTION 2 -->
+    <section id="s2">
+      <div class="qa-header">
+        <span class="q-tag">Anti-Pattern Warning</span>
+        <h2>Why do teams NEVER start a container and manually "copy-paste" code into it?</h2>
+      </div>
+
+      <p>
+        Starting an empty Node container and manually copying files inside it (<code>docker cp</code> or pasting files inside the container shell) is strictly avoided in real engineering:
+      </p>
+      <ul>
+        <li><strong>Containers are disposable:</strong> The moment you run <code>docker compose down</code> or a cloud server replaces a crashed container, any files manually pasted inside the container are wiped out forever.</li>
+        <li><strong>Breaks scaling:</strong> If you scale to 3 containers (<code>nodejsadv-api-1</code>, <code>-2</code>, <code>-3</code>), manually copied code won't exist in the new replicas.</li>
+        <li><strong>Not reproducible:</strong> The whole point of Docker is that every teammate and every cloud server gets the exact same environment from code (<code>Dockerfile</code> + <code>docker-compose.yml</code>), not manual steps.</li>
+      </ul>
+      <p>
+        Notice the difference: in Production, <strong>the <code>Dockerfile</code> copies code automatically at <em>image build time</em> (<code>docker build</code>)</strong>, NOT manually into a running container!
+      </p>
+    </section>
+
+    <!-- SECTION 3 -->
+    <section id="s3">
+      <div class="qa-header">
+        <span class="q-tag">Local Development</span>
+        <h2>What are the two globally followed setups for Local Development?</h2>
+      </div>
+
+      <p>Across real teams worldwide, developers use one of these two workflows on their laptops:</p>
+
+      <h3>Pattern A: Hybrid Dev (Infrastructure in Docker, Node.js Locally) &mdash; <em>Fastest on Windows!</em></h3>
+      <p>
+        This is <strong>already what your <code>nodejsAdv</code> project uses today</strong>:
+      </p>
+      <ul>
+        <li>Heavy dependencies (<strong>Redis, MongoDB</strong>) run in Docker via <code>docker compose up -d</code>.</li>
+        <li>Your <strong>Node.js app</strong> runs directly on Windows via <code>pnpm dev</code> (which runs <code>concurrently -k "tsc --watch" "nodemon --inspect=9229 dist/server.js"</code>).</li>
+      </ul>
+      <p>
+        <strong>Why many teams love Pattern A on Windows/Mac:</strong> File watching (<code>tsc --watch</code>, <code>nodemon</code>, Vitest) is fastest natively on your OS, debugging in VS Code works with zero extra setup, and you still get clean isolated Redis/Mongo containers via Docker.
+      </p>
+
+      <h3>Pattern B: Full Container Dev (Node.js Also in Docker Using a Bind Mount)</h3>
+      <p>
+        When teams want <em>even the Node.js version and Linux OS</em> identical on every teammate's laptop, they put Node.js inside Docker too &mdash; and connect your Windows project folder using a <strong>Bind Mount</strong> so pressing <code>Ctrl + S</code> in VS Code updates the running container immediately:
+      </p>
+
+      <!-- SVG: Step-by-step Dev Live Reload Flow -->
+      <div class="diagram-box">
+        <svg viewBox="0 0 920 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Step-by-step flow when saving code in VS Code with a Bind Mount in Development">
+          <defs>
+            <marker id="arrDevFlow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L9,3 z" fill="#38bdf8" />
+            </marker>
+            <marker id="arrDevGreen" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L9,3 z" fill="#4ade80" />
+            </marker>
+          </defs>
+
+          <rect x="18" y="34" width="190" height="150" rx="12" fill="#162032" stroke="#38bdf8" stroke-width="1.8" />
+          <text x="113" y="62" text-anchor="middle" fill="#38bdf8" font-size="12" font-weight="700">1. EDIT IN VS CODE</text>
+          <text x="113" y="88" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">Save todoController.ts</text>
+          <text x="113" y="112" text-anchor="middle" fill="#94a3b8" font-size="11.5">On Windows disk:</text>
+          <text x="113" y="132" text-anchor="middle" fill="#e2e8f0" font-size="11.5">nodejsAdv/src/...</text>
+          <text x="113" y="160" text-anchor="middle" fill="#4ade80" font-size="11">Ctrl + S</text>
+
+          <rect x="248" y="34" width="195" height="150" rx="12" fill="#162032" stroke="#fbbf24" stroke-width="1.8" />
+          <text x="345" y="62" text-anchor="middle" fill="#fbbf24" font-size="12" font-weight="700">2. BIND MOUNT MIRROR</text>
+          <text x="345" y="88" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">volumes: ".:/app"</text>
+          <text x="345" y="112" text-anchor="middle" fill="#94a3b8" font-size="11.5">No copy needed! Both point</text>
+          <text x="345" y="132" text-anchor="middle" fill="#94a3b8" font-size="11.5">to the exact same files</text>
+          <text x="345" y="160" text-anchor="middle" fill="#fbbf24" font-size="11">Instant sync (0s rebuild)</text>
+
+          <rect x="483" y="34" width="200" height="150" rx="12" fill="#162032" stroke="#c084fc" stroke-width="1.8" />
+          <text x="583" y="62" text-anchor="middle" fill="#c084fc" font-size="12" font-weight="700">3. INSIDE CONTAINER</text>
+          <text x="583" y="88" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">/app/src/ updates</text>
+          <text x="583" y="112" text-anchor="middle" fill="#94a3b8" font-size="11.5">tsc --watch compiles to dist/</text>
+          <text x="583" y="132" text-anchor="middle" fill="#94a3b8" font-size="11.5">nodemon detects change</text>
+          <text x="583" y="160" text-anchor="middle" fill="#c084fc" font-size="11">Auto-restarts Node server</text>
+
+          <rect x="723" y="34" width="180" height="150" rx="12" fill="#162032" stroke="#4ade80" stroke-width="1.8" />
+          <text x="813" y="62" text-anchor="middle" fill="#4ade80" font-size="12" font-weight="700">4. TEST IN POSTMAN</text>
+          <text x="813" y="88" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">localhost:8080</text>
+          <text x="813" y="112" text-anchor="middle" fill="#94a3b8" font-size="11.5">New API behavior is</text>
+          <text x="813" y="132" text-anchor="middle" fill="#94a3b8" font-size="11.5">live in ~1 second!</text>
+          <text x="813" y="160" text-anchor="middle" fill="#4ade80" font-size="11">No docker build needed</text>
+
+          <line x1="208" y1="109" x2="242" y2="109" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrDevFlow)" />
+          <line x1="443" y1="109" x2="477" y2="109" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrDevFlow)" />
+          <line x1="683" y1="109" x2="717" y2="109" stroke="#4ade80" stroke-width="2.2" marker-end="url(#arrDevGreen)" />
+        </svg>
+        <p class="diagram-caption">Figure 2A: What happens step by step in Development when using a Bind Mount (<code>.:/app</code>).</p>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <h4 style="margin: 0 0 8px; color: var(--accent);">File 1: <code>Dockerfile.dev</code> (Development Image)</h4>
+          <pre style="margin-top: 0;">FROM node:22-alpine
+WORKDIR /app
+
+# Install pnpm + ALL deps (includes tsc &amp; nodemon)
+RUN corepack enable
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
+
+# Note: In dev, we mount live code via compose,
+# so COPY . . is just a fallback here
+COPY . .
+EXPOSE 8080 9229
+CMD ["pnpm", "dev"]</pre>
+        </div>
+        <div>
+          <h4 style="margin: 0 0 8px; color: var(--accent);">File 2: <code>docker-compose.dev.yml</code> (Run Dev Stack)</h4>
+          <pre style="margin-top: 0;">services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    ports:
+      - "8080:8080"
+      - "9229:9229"            # Debugger port
+    env_file:
+      - .env                   # Dev secrets from local .env
+    environment:
+      REDIS_HOST: redis        # Docker network DNS!
+      DB_HOST: mongo
+    volumes:
+      - .:/app                 # Live mirror of your folder
+      - /app/node_modules      # Protect Linux node_modules!
+    command: pnpm dev          # Runs tsc --watch + nodemon
+    depends_on:
+      - redis</pre>
+        </div>
+      </div>
+
+      <div class="callout info">
+        <span class="callout-title">Modern Alternative: <code>develop.watch</code> in Docker Compose</span>
+        <p style="margin-bottom: 0;">
+          Modern Docker Compose also offers a newer <code>develop: watch:</code> syntax (run with <code>docker compose watch</code>) that selectively syncs changed source files into the container without the Windows filesystem slowdowns of large bind mounts.
+        </p>
+      </div>
+    </section>
+
+    <!-- SECTION 4 -->
+    <section id="s4">
+      <div class="qa-header">
+        <span class="q-tag">Important Windows/Mac Gotcha</span>
+        <h2>Why do you see TWO lines under <code>volumes:</code> (<code>- .:/app</code> AND <code>- /app/node_modules</code>)?</h2>
+      </div>
+
+      <p>
+        This is one of the most common pitfalls when mounting local Node.js folders into a Linux Docker container!
+      </p>
+
+      <!-- SVG 2: node_modules anonymous volume protection -->
+      <div class="diagram-box">
+        <svg viewBox="0 0 920 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Why - /app/node_modules prevents Windows node_modules from breaking the Linux container">
+          <!-- Problem side -->
+          <rect x="20" y="20" width="420" height="210" rx="14" fill="#162032" stroke="#f87171" stroke-width="2" />
+          <text x="230" y="48" text-anchor="middle" fill="#f87171" font-size="13.5" font-weight="700">WITHOUT - /app/node_modules (Breaks!)</text>
+          <rect x="44" y="70" width="372" height="58" rx="8" fill="#1e293b" stroke="#475569" />
+          <text x="230" y="95" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="700">Bind mount: ".:/app"</text>
+          <text x="230" y="114" text-anchor="middle" fill="#fca5a5" font-size="11.5">Overwrites container's /app/node_modules with Windows files</text>
+          <text x="230" y="160" text-anchor="middle" fill="#e2e8f0" font-size="12">Native packages (like bcrypt/esbuild) built for Windows</text>
+          <text x="230" y="180" text-anchor="middle" fill="#fca5a5" font-size="12" font-weight="700">crash inside the Linux Docker container!</text>
+
+          <!-- Solution side -->
+          <rect x="480" y="20" width="420" height="210" rx="14" fill="#162032" stroke="#4ade80" stroke-width="2" />
+          <text x="690" y="48" text-anchor="middle" fill="#4ade80" font-size="13.5" font-weight="700">WITH - /app/node_modules (Works Cleanly!)</text>
+          <rect x="504" y="70" width="372" height="44" rx="8" fill="#1e293b" stroke="#38bdf8" />
+          <text x="690" y="96" text-anchor="middle" fill="#e2e8f0" font-size="12"><tspan fill="#38bdf8" font-weight="700">.:/app</tspan> &#8594; Syncs src/, package.json, tsconfig.json</text>
+
+          <rect x="504" y="126" width="372" height="44" rx="8" fill="#1e293b" stroke="#4ade80" />
+          <text x="690" y="152" text-anchor="middle" fill="#86efac" font-size="12"><tspan fill="#4ade80" font-weight="700">/app/node_modules</tspan> &#8594; Keeps Linux packages isolated</text>
+
+          <text x="690" y="202" text-anchor="middle" fill="#86efac" font-size="12">Fast live code sync + proper Linux binaries inside container!</text>
+        </svg>
+        <p class="diagram-caption">Figure 2B: Adding <code>- /app/node_modules</code> prevents your Windows packages from overwriting the Linux packages installed during <code>docker build</code>.</p>
+      </div>
+    </section>
+
+    <!-- SECTION 5 -->
+    <section id="s5">
+      <div class="qa-header">
+        <span class="q-tag">Production Pipeline</span>
+        <h2>How do real organizations build and ship code to Production?</h2>
+      </div>
+
+      <p>
+        In staging and production, there is <strong>NO VS Code, NO nodemon, and NO mounted laptop folder</strong>. Companies automate packaging your TypeScript code into a tiny, frozen production image using a <strong>Multi-Stage <code>Dockerfile</code></strong>:
+      </p>
+
+      <!-- SVG 3: Global Pipeline -->
+      <div class="diagram-box">
+        <svg viewBox="0 0 920 185" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Global production Docker workflow from Git push to CI build to registry to cloud server">
+          <defs>
+            <marker id="arrPipe" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L9,3 z" fill="#38bdf8" />
+            </marker>
+          </defs>
+
+          <rect x="18" y="36" width="185" height="112" rx="12" fill="#162032" stroke="#38bdf8" stroke-width="1.8" />
+          <text x="110" y="64" text-anchor="middle" fill="#38bdf8" font-size="12" font-weight="700">1. DEVELOPER PC</text>
+          <text x="110" y="88" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">Edit &amp; Test Locally</text>
+          <text x="110" y="110" text-anchor="middle" fill="#94a3b8" font-size="11">Hybrid or Bind Mount</text>
+          <text x="110" y="128" text-anchor="middle" fill="#4ade80" font-size="11">git push to GitHub</text>
+
+          <rect x="248" y="36" width="195" height="112" rx="12" fill="#162032" stroke="#fbbf24" stroke-width="1.8" />
+          <text x="345" y="64" text-anchor="middle" fill="#fbbf24" font-size="12" font-weight="700">2. CI/CD (GitHub Actions)</text>
+          <text x="345" y="88" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">docker build</text>
+          <text x="345" y="110" text-anchor="middle" fill="#94a3b8" font-size="11">COPY . . + pnpm build</text>
+          <text x="345" y="128" text-anchor="middle" fill="#94a3b8" font-size="11">Runs Vitest checks</text>
+
+          <rect x="488" y="36" width="190" height="112" rx="12" fill="#162032" stroke="#c084fc" stroke-width="1.8" />
+          <text x="583" y="64" text-anchor="middle" fill="#c084fc" font-size="12" font-weight="700">3. IMAGE REGISTRY</text>
+          <text x="583" y="88" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">ECR / Docker Hub</text>
+          <text x="583" y="110" text-anchor="middle" fill="#94a3b8" font-size="11">Stores versioned image</text>
+          <text x="583" y="128" text-anchor="middle" fill="#e2e8f0" font-size="11">nodejsadv-api:1.0.4</text>
+
+          <rect x="723" y="36" width="180" height="112" rx="12" fill="#162032" stroke="#4ade80" stroke-width="1.8" />
+          <text x="813" y="64" text-anchor="middle" fill="#4ade80" font-size="12" font-weight="700">4. PROD SERVER / K8s</text>
+          <text x="813" y="88" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">Pull &amp; Run Image</text>
+          <text x="813" y="110" text-anchor="middle" fill="#94a3b8" font-size="11">Zero mounts needed</text>
+          <text x="813" y="128" text-anchor="middle" fill="#94a3b8" font-size="11">Scale &amp; rollback safely</text>
+
+          <line x1="203" y1="92" x2="242" y2="92" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrPipe)" />
+          <line x1="443" y1="92" x2="482" y2="92" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrPipe)" />
+          <line x1="678" y1="92" x2="717" y2="92" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrPipe)" />
+        </svg>
+        <p class="diagram-caption">Figure 3A: The standard global workflow from laptop development to production deployment.</p>
+      </div>
+
+      <!-- SVG 3B: What is actually inside Dev Container vs Prod Container -->
+      <div class="diagram-box">
+        <svg viewBox="0 0 920 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Inside Dev Container vs Inside Production Container">
+          <!-- Dev Container Contents -->
+          <rect x="20" y="18" width="420" height="192" rx="14" fill="#162032" stroke="#38bdf8" stroke-width="2" />
+          <text x="230" y="45" text-anchor="middle" fill="#38bdf8" font-size="13.5" font-weight="700">INSIDE DEV CONTAINER</text>
+          <rect x="44" y="64" width="372" height="32" rx="7" fill="#1e293b" stroke="#38bdf8" />
+          <text x="230" y="85" text-anchor="middle" fill="#e2e8f0" font-size="12">src/*.ts (mounted live from your laptop)</text>
+          <rect x="44" y="104" width="372" height="32" rx="7" fill="#1e293b" stroke="#475569" />
+          <text x="230" y="125" text-anchor="middle" fill="#e2e8f0" font-size="12">Full node_modules (typescript, nodemon, vitest)</text>
+          <rect x="44" y="144" width="372" height="32" rx="7" fill="#1e293b" stroke="#475569" />
+          <text x="230" y="165" text-anchor="middle" fill="#fbbf24" font-size="12">Runs: pnpm dev (tsc --watch + nodemon)</text>
+
+          <!-- Prod Container Contents -->
+          <rect x="480" y="18" width="420" height="192" rx="14" fill="#162032" stroke="#4ade80" stroke-width="2" />
+          <text x="690" y="45" text-anchor="middle" fill="#4ade80" font-size="13.5" font-weight="700">INSIDE PRODUCTION CONTAINER</text>
+          <rect x="504" y="64" width="372" height="32" rx="7" fill="#1e293b" stroke="#4ade80" />
+          <text x="690" y="85" text-anchor="middle" fill="#86efac" font-size="12">ONLY dist/*.js (baked inside image &mdash; NO src/!)</text>
+          <rect x="504" y="104" width="372" height="32" rx="7" fill="#1e293b" stroke="#475569" />
+          <text x="690" y="125" text-anchor="middle" fill="#e2e8f0" font-size="12">ONLY prod node_modules (no typescript/nodemon)</text>
+          <rect x="504" y="144" width="372" height="32" rx="7" fill="#1e293b" stroke="#475569" />
+          <text x="690" y="165" text-anchor="middle" fill="#4ade80" font-size="12">Runs: node dist/server.js (fast &amp; lightweight!)</text>
+        </svg>
+        <p class="diagram-caption">Figure 3B: Dev keeps TypeScript tools and live-mounted <code>src/</code>; Production strips TypeScript &amp; dev tools and ships only compiled <code>dist/</code>.</p>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <h4 style="margin: 0 0 8px; color: var(--green);">File 1: <code>Dockerfile</code> (Production Multi-Stage)</h4>
+          <pre style="margin-top: 0;"># Stage 1: Build TypeScript -&gt; dist/
+FROM node:22-alpine AS builder
+WORKDIR /app
+RUN corepack enable
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
+COPY . .                       # Copy source into build image
+RUN pnpm build                 # Runs "tsc" -&gt; creates dist/
+
+# Stage 2: Clean tiny runtime image
+FROM node:22-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+RUN corepack enable
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --prod --frozen-lockfile
+COPY --from=builder /app/dist ./dist
+EXPOSE 8080
+CMD ["node", "dist/server.js"]</pre>
+        </div>
+        <div>
+          <h4 style="margin: 0 0 8px; color: var(--green);">File 2: <code>docker-compose.prod.yml</code> (Prod Run)</h4>
+          <pre style="margin-top: 0;">services:
+  api:
+    # Pulled from registry (or built once)
+    image: myorg/nodejsadv-api:1.0.4
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    env_file:
+      - .env.production        # Secrets injected at runtime!
+    environment:
+      REDIS_HOST: redis
+      DB_HOST: mongo
+    # NOTICE: NO code bind mount (.:/app)!
+    # Code is already frozen in dist/ inside image
+    depends_on:
+      - redis
+      - mongo</pre>
+        </div>
+      </div>
+
+      <h3>Always pair <code>COPY . .</code> with a <code>.dockerignore</code> file</h3>
+      <pre># .dockerignore (prevents slow, insecure image builds)
+node_modules
+dist
+.git
+.env
+logs</pre>
+      <p style="color: var(--muted); font-size: 0.93rem;">
+        Why <code>.dockerignore</code> matters: without it, <code>COPY . .</code> would copy your huge Windows <code>node_modules</code> and secret <code>.env</code> file into the production Docker image! Secrets should always be passed at runtime (via <code>env_file</code>, AWS Secrets Manager, or Kubernetes Secrets), never baked into the image.
+      </p>
+    </section>
+
+    <!-- SECTION 6 -->
+    <section id="s6">
+      <div class="qa-header">
+        <span class="q-tag">Quick Decision Table</span>
+        <h2>Which approach should I use right now?</h2>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Situation</th>
+            <th>Recommended Approach</th>
+            <th>Why?</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Solo / Local Dev on Windows (Right now for <code>nodejsAdv</code>)</strong></td>
+            <td><strong>Hybrid:</strong> Redis/Mongo in Docker + <code>pnpm dev</code> locally</td>
+            <td>Fastest file-watching (<code>tsc --watch</code> + <code>nodemon</code>), easiest VS Code debugging, zero volume headaches.</td>
+          </tr>
+          <tr>
+            <td><strong>Team Dev Inside Docker</strong></td>
+            <td><strong>Bind Mount:</strong> <code>volumes: - .:/app</code> + <code>- /app/node_modules</code></td>
+            <td>Every teammate gets identical Node/OS versions while code edits reload live without rebuilding images.</td>
+          </tr>
+          <tr>
+            <td><strong>Manual Copy-Paste (<code>docker cp</code>)</strong></td>
+            <td><strong>Never use</strong> for deploying app code</td>
+            <td>Lost when container is recreated, breaks scaling, not reproducible.</td>
+          </tr>
+          <tr>
+            <td><strong>Staging / Production (AWS, GCP, VPS)</strong></td>
+            <td><strong><code>Dockerfile</code> <code>COPY</code> + CI/CD Image Build</strong></td>
+            <td>Creates an immutable, tested, lightweight image (<code>dist/</code> + prod deps) ready to scale anywhere.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <footer>
+      Standalone HTML documentation created for the <code>nodejsAdv</code> project &mdash; covers Local Code Bind Mounts vs. Dockerfile Image Builds &amp; Global Industry Standards.
+    </footer>
+  </div>
+</body>
+</html>

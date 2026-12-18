@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Start &amp; Test the 3-Container Dev Setup</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #162032;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --green: #4ade80;
+      --green-soft: rgba(74, 222, 128, 0.12);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.12);
+      --red: #f87171;
+      --red-soft: rgba(248, 113, 113, 0.12);
+      --code-bg: #0b1120;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.68;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 40px 24px 72px;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 24px;
+      margin-bottom: 30px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 2rem;
+      line-height: 1.25;
+      color: #f8fafc;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 1.02rem;
+    }
+
+    section {
+      margin-bottom: 42px;
+    }
+
+    .section-header {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 13px 18px;
+      margin-bottom: 18px;
+    }
+
+    .step-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--amber);
+      margin-bottom: 4px;
+    }
+
+    .section-header h2 {
+      margin: 0;
+      font-size: 1.26rem;
+      color: #f8fafc;
+    }
+
+    h3 {
+      margin-top: 22px;
+      margin-bottom: 8px;
+      font-size: 1.08rem;
+      color: #f1f5f9;
+    }
+
+    p {
+      margin: 0 0 14px;
+    }
+
+    ul, ol {
+      margin: 0 0 16px;
+      padding-left: 22px;
+    }
+
+    li {
+      margin-bottom: 7px;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--code-bg);
+      color: #e0f2fe;
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid #1e293b;
+    }
+
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88rem;
+      line-height: 1.55;
+      color: #e2e8f0;
+      margin: 10px 0 18px;
+    }
+
+    .diagram-box {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin: 18px 0 22px;
+    }
+
+    .diagram-caption {
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 10px;
+      margin-bottom: 0;
+    }
+
+    .diagram-box svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0 22px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      font-size: 0.94rem;
+    }
+
+    th {
+      background: var(--surface-alt);
+      color: #f8fafc;
+      font-weight: 600;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .callout {
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin: 18px 0;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .callout.info {
+      background: var(--accent-soft);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .callout.success {
+      background: var(--green-soft);
+      border-color: rgba(74, 222, 128, 0.35);
+    }
+
+    .callout.warn {
+      background: var(--amber-soft);
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+
+    .callout-title {
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .callout.info .callout-title { color: var(--accent); }
+    .callout.success .callout-title { color: var(--green); }
+    .callout.warn .callout-title { color: var(--amber); }
+
+    footer {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="badge">nodejsAdv &bull; Dev Startup Runbook</span>
+      <h1>How to Start &amp; Test the 3-Container Dev Setup</h1>
+      <p class="subtitle">
+        Step-by-step instructions to boot <code>api</code> (<code>Dockerfile.dev</code>), <code>redis</code>, and <code>mongo</code> together via <code>docker-compose.yml</code>, seed your API key &amp; roles, and verify hot-reload.
+      </p>
+    </header>
+
+    <!-- VISUAL SEQUENCE -->
+    <div class="diagram-box">
+      <svg viewBox="0 0 920 205" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="4-step Dev Docker Compose startup and verification sequence">
+        <defs>
+          <marker id="arrSeq" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L9,3 z" fill="#38bdf8" />
+          </marker>
+        </defs>
+
+        <rect x="18" y="34" width="195" height="132" rx="12" fill="#162032" stroke="#fbbf24" stroke-width="1.8" />
+        <text x="115" y="64" text-anchor="middle" fill="#fbbf24" font-size="12" font-weight="700">1. PRE-CHECK</text>
+        <text x="115" y="88" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="700">Ports &amp; .env Ready</text>
+        <text x="115" y="112" text-anchor="middle" fill="#94a3b8" font-size="11">Docker Desktop ON</text>
+        <text x="115" y="130" text-anchor="middle" fill="#94a3b8" font-size="11">Stop local Mongo (27017)</text>
+        <text x="115" y="148" text-anchor="middle" fill="#94a3b8" font-size="11">&amp; local pnpm dev (8080)</text>
+
+        <rect x="248" y="34" width="205" height="132" rx="12" fill="#162032" stroke="#38bdf8" stroke-width="1.8" />
+        <text x="350" y="64" text-anchor="middle" fill="#38bdf8" font-size="12" font-weight="700">2. START STACK</text>
+        <text x="350" y="88" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="700">docker compose up -d</text>
+        <text x="350" y="112" text-anchor="middle" fill="#94a3b8" font-size="11">(with --build first time)</text>
+        <text x="350" y="130" text-anchor="middle" fill="#4ade80" font-size="11">mongo &amp; redis pass health</text>
+        <text x="350" y="148" text-anchor="middle" fill="#4ade80" font-size="11">&rarr; api starts pnpm dev</text>
+
+        <rect x="488" y="34" width="195" height="132" rx="12" fill="#162032" stroke="#4ade80" stroke-width="1.8" />
+        <text x="585" y="64" text-anchor="middle" fill="#4ade80" font-size="12" font-weight="700">3. SEED KEY &amp; ROLES</text>
+        <text x="585" y="88" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="700">exec api pnpm db:seed</text>
+        <text x="585" y="108" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="700">&amp; pnpm db:seed:roles</text>
+        <text x="585" y="132" text-anchor="middle" fill="#94a3b8" font-size="11">Creates x-api-key +</text>
+        <text x="585" y="149" text-anchor="middle" fill="#e2e8f0" font-size="11">User &amp; Admin roles</text>
+
+        <rect x="718" y="34" width="185" height="132" rx="12" fill="#162032" stroke="#38bdf8" stroke-width="1.8" />
+        <text x="810" y="64" text-anchor="middle" fill="#38bdf8" font-size="12" font-weight="700">4. TEST &amp; CODE</text>
+        <text x="810" y="88" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="700">Open Browser / API</text>
+        <text x="810" y="112" text-anchor="middle" fill="#e2e8f0" font-size="11">:8080/api-doc (Swagger)</text>
+        <text x="810" y="130" text-anchor="middle" fill="#e2e8f0" font-size="11">:8001 (RedisInsight)</text>
+        <text x="810" y="148" text-anchor="middle" fill="#4ade80" font-size="11">Ctrl+S auto-reloads!</text>
+
+        <line x1="213" y1="100" x2="242" y2="100" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrSeq)" />
+        <line x1="453" y1="100" x2="482" y2="100" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrSeq)" />
+        <line x1="683" y1="100" x2="712" y2="100" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrSeq)" />
+      </svg>
+      <p class="diagram-caption">Figure 1: Complete Dev container startup, DB key seeding, and live testing workflow.</p>
+    </div>
+
+    <!-- STEP 1 -->
+    <section>
+      <div class="section-header">
+        <span class="step-tag">Step 1 &bull; Pre-Flight Check</span>
+        <h2>Verify <code>.env</code> &amp; Free Up Windows Ports</h2>
+      </div>
+
+      <ul>
+        <li><strong>Open Docker Desktop:</strong> Make sure Docker Desktop is running before running commands.</li>
+        <li><strong>Check required keys in <code>.env</code>:</strong>
+          <ul>
+            <li><code>REDIS_PASSWORD</code>, <code>DB_USER</code>, <code>DB_USER_PWD</code>, and <code>DB_NAME</code> must be filled in.</li>
+            <li>Keep <code>REDIS_URL=</code> empty so <code>api</code> uses <code>REDIS_HOST=redis</code> inside Docker.</li>
+            <li><em>Note:</em> Keep <code>DB_HOST=localhost</code> and <code>REDIS_HOST=localhost</code> in <code>.env</code> if you still want native Windows commands to work &mdash; <code>docker-compose.yml</code> automatically overrides them to <code>mongo</code>, <code>redis</code>, and <code>DB_AUTH_SOURCE=admin</code> inside the <code>api</code> container!</li>
+          </ul>
+        </li>
+        <li><strong>Free ports <code>8080</code> and <code>27017</code> on Windows:</strong>
+          <ul>
+            <li>Stop any running native <code>pnpm dev</code> terminal (<code>Ctrl + C</code>) so port <code>8080</code> is free.</li>
+            <li>If Windows-installed MongoDB Service is running on port <code>27017</code>, stop it in <code>services.msc</code> (<strong>MongoDB Server</strong>) or run in an Administrator PowerShell:
+              <pre style="margin-top: 8px;">net stop MongoDB</pre>
+            </li>
+          </ul>
+        </li>
+      </ul>
+    </section>
+
+    <!-- STEP 2 -->
+    <section>
+      <div class="section-header">
+        <span class="step-tag">Step 2 &bull; Build &amp; Launch</span>
+        <h2>Start All 3 Containers in PowerShell</h2>
+      </div>
+
+      <pre>cd C:\Users\ACER\Documents\Sathiya\Projects\nodejsAdv
+
+# Build Dockerfile.dev and start api + redis + mongo in the background
+docker compose up -d --build</pre>
+
+      <p>Check that all 3 containers started cleanly and watch the Node.js server logs:</p>
+      <pre>docker compose ps
+docker compose logs -f api</pre>
+
+      <div class="callout success">
+        <span class="callout-title">Expected Ready Output in <code>docker compose logs -f api</code></span>
+        <p style="margin-bottom: 0;">
+          You should see <code>MongoDB connection established</code> and <code>Server running on http://localhost:8080</code>.<br />
+          <em>(Press <code>Ctrl + C</code> anytime to exit the log viewer &mdash; the containers keep running in the background.)</em>
+        </p>
+      </div>
+    </section>
+
+    <!-- STEP 3 -->
+    <section>
+      <div class="section-header">
+        <span class="step-tag">Step 3 &bull; Initial Database Seed</span>
+        <h2>Seed <code>x-api-key</code> &amp; Default Roles (<code>User</code> / <code>Admin</code>)</h2>
+      </div>
+
+      <p>
+        Your new Docker volume (<code>mongo_data</code>) starts empty on the very first run. Seed an API key and the default <code>User</code> / <code>Admin</code> roles inside the running <code>api</code> container:
+      </p>
+      <pre># 1. Seed an x-api-key (saves to apikeys collection and prints key)
+docker compose exec api pnpm db:seed
+
+# 2. Seed User and Admin roles (idempotent; saves to roles collection)
+docker compose exec api pnpm db:seed:roles</pre>
+      <p>Copy the printed <code>x-api-key</code> value so you can authorize requests in Swagger or Postman.</p>
+    </section>
+
+    <!-- STEP 4 -->
+    <section>
+      <div class="section-header">
+        <span class="step-tag">Step 4 &bull; Verify &amp; Develop</span>
+        <h2>Test Endpoints &amp; Live Hot-Reload</h2>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>What to Open</th>
+            <th>URL / Action</th>
+            <th>Expected Result</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>API Health Check</strong></td>
+            <td><code>http://localhost:8080/</code></td>
+            <td><code>{"message":"API is running"}</code></td>
+          </tr>
+          <tr>
+            <td><strong>Swagger UI</strong></td>
+            <td><code>http://localhost:8080/api-doc</code></td>
+            <td>Interactive API docs &mdash; authorize with <code>x-api-key</code></td>
+          </tr>
+          <tr>
+            <td><strong>RedisInsight Web UI</strong></td>
+            <td><code>http://localhost:8001</code></td>
+            <td>Inspect Redis keys cached by the API</td>
+          </tr>
+          <tr>
+            <td><strong>Live Bind Mount Test</strong></td>
+            <td>Edit any file in <code>src/</code> and save (<code>Ctrl + S</code>)</td>
+            <td><code>tsc --watch</code> &amp; <code>nodemon</code> restart automatically in <code>docker compose logs -f api</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- DAILY COMMANDS & TROUBLESHOOTING -->
+    <section>
+      <div class="section-header">
+        <span class="step-tag">Cheat Sheet</span>
+        <h2>Daily Stop / Start Commands &amp; Common Issues</h2>
+      </div>
+
+      <pre># Stop all 3 containers (keeps mongo_data and redis_data safe!)
+docker compose down
+
+# Start again later (no --build needed unless package.json / Dockerfile.dev changed)
+docker compose up -d
+
+# Restart just the Node.js api container
+docker compose restart api
+
+# Open a mongosh shell inside the Docker Mongo container
+docker compose exec mongo mongosh -u admin -p --authenticationDatabase admin</pre>
+
+      <div class="callout warn">
+        <span class="callout-title">Quick Troubleshooting</span>
+        <ul style="margin-bottom: 0;">
+          <li><strong><code>port is already allocated</code> on <code>27017</code> or <code>8080</code>:</strong> Stop local Windows MongoDB (<code>net stop MongoDB</code>) or any running native <code>pnpm dev</code> process.</li>
+          <li><strong><code>Authentication failed</code> after changing <code>DB_USER</code> / <code>DB_USER_PWD</code> in <code>.env</code>:</strong> Mongo only reads <code>MONGO_INITDB_ROOT_USERNAME</code> on the <em>first</em> creation of an empty <code>mongo_data</code> volume. If you changed credentials later on a dev volume, reset with <code>docker compose down -v</code> and re-run <code>docker compose up -d</code>.</li>
+          <li><strong><code>REDIS_PASSWORD must be set in .env</code>:</strong> Add a non-empty <code>REDIS_PASSWORD</code> to <code>nodejsAdv/.env</code>.</li>
+        </ul>
+      </div>
+    </section>
+
+    <footer>
+      Standalone HTML runbook created for the <code>nodejsAdv</code> project &mdash; covers starting and verifying the 3-container Dev Docker Compose stack.
+    </footer>
+  </div>
+</body>
+</html>

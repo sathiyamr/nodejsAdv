@@ -1,0 +1,24 @@
+# Development image for nodejsAdv (matches local Node 24 + pnpm 12 toolchain)
+FROM node:24-alpine
+
+WORKDIR /app
+
+# Install the exact pnpm version used by this project
+RUN npm install -g pnpm@12.4.2
+
+# Copy dependency manifests first for fast Docker layer caching
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+
+# Install dependencies + devDependencies (typescript, nodemon, concurrently)
+RUN pnpm install --frozen-lockfile
+
+# Copy project source as fallback (live bind mount .:/app overrides this in dev compose)
+COPY . .
+
+# Ensure expected output/runtime directories exist
+RUN mkdir -p dist logs uploads/profile
+
+# App port (8080) and Node inspector debug port (9229)
+EXPOSE 8080 9229
+
+CMD ["pnpm", "dev:docker"]

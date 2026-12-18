@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Production EC2 Deployment Flow &amp; Image Tagging Guide</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #162032;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --green: #4ade80;
+      --green-soft: rgba(74, 222, 128, 0.12);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.12);
+      --purple: #c084fc;
+      --purple-soft: rgba(192, 132, 252, 0.12);
+      --red: #f87171;
+      --red-soft: rgba(248, 113, 113, 0.12);
+      --code-bg: #0b1120;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.68;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 40px 24px 72px;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 24px;
+      margin-bottom: 30px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 2rem;
+      line-height: 1.25;
+      color: #f8fafc;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 1.02rem;
+    }
+
+    section {
+      margin-bottom: 44px;
+    }
+
+    .qa-header {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 18px;
+    }
+
+    .q-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--amber);
+      margin-bottom: 4px;
+    }
+
+    .qa-header h2 {
+      margin: 0;
+      font-size: 1.28rem;
+      color: #f8fafc;
+      line-height: 1.35;
+    }
+
+    h3 {
+      margin-top: 22px;
+      margin-bottom: 8px;
+      font-size: 1.08rem;
+      color: #f1f5f9;
+    }
+
+    p {
+      margin: 0 0 14px;
+    }
+
+    ul, ol {
+      margin: 0 0 16px;
+      padding-left: 22px;
+    }
+
+    li {
+      margin-bottom: 7px;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--code-bg);
+      color: #e0f2fe;
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid #1e293b;
+    }
+
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88rem;
+      line-height: 1.55;
+      color: #e2e8f0;
+      margin: 14px 0 20px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+      margin: 16px 0 22px;
+    }
+
+    .diagram-box {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin: 18px 0 22px;
+    }
+
+    .diagram-caption {
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 10px;
+      margin-bottom: 0;
+    }
+
+    .diagram-box svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0 22px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      font-size: 0.94rem;
+    }
+
+    th {
+      background: var(--surface-alt);
+      color: #f8fafc;
+      font-weight: 600;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .callout {
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin: 18px 0;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .callout.info {
+      background: var(--accent-soft);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .callout.success {
+      background: var(--green-soft);
+      border-color: rgba(74, 222, 128, 0.35);
+    }
+
+    .callout.warn {
+      background: var(--amber-soft);
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+
+    .callout-title {
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .callout.info .callout-title { color: var(--accent); }
+    .callout.success .callout-title { color: var(--green); }
+    .callout.warn .callout-title { color: var(--amber); }
+
+    footer {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="badge">nodejsAdv &bull; Production Deployment &amp; Tagging</span>
+      <h1>How Production Runs on AWS EC2 &amp; How Image Tags Work</h1>
+      <p class="subtitle">
+        How an AWS EC2 production server receives your latest code (<code>build:</code> vs. <code>image:</code>), how CI/CD pushes to AWS ECR / Docker Hub, and how every production build is named and tagged for safe deploys and instant rollbacks.
+      </p>
+    </header>
+
+    <!-- QUESTION 1: How EC2 gets the latest code -->
+    <section>
+      <div class="qa-header">
+        <span class="q-tag">Question 1</span>
+        <h2>When <code>docker-compose.prod.yml</code> runs on AWS EC2 (not locally), how does EC2 get the latest code?</h2>
+      </div>
+
+      <p>
+        Our local <code>docker-compose.prod.yml</code> uses <code>build:</code> so you can test the production build on your laptop without needing a Docker Hub or AWS ECR account first. On a real <strong>AWS EC2</strong> server, there are two ways deployments work:
+      </p>
+
+      <!-- SVG 1: Option A vs Option B on EC2 -->
+      <div class="diagram-box">
+        <svg viewBox="0 0 920 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Comparing Option A git pull and build on EC2 vs Option B CI/CD registry and image pull on EC2">
+          <defs>
+            <marker id="arrB1" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L9,3 z" fill="#38bdf8" />
+            </marker>
+            <marker id="arrG1" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L9,3 z" fill="#4ade80" />
+            </marker>
+          </defs>
+
+          <!-- Option A -->
+          <rect x="20" y="18" width="880" height="128" rx="14" fill="#162032" stroke="#fbbf24" stroke-width="2" />
+          <text x="40" y="44" fill="#fbbf24" font-size="13.5" font-weight="700">OPTION A (Simple Single-EC2): git pull + build: on EC2</text>
+
+          <rect x="40" y="60" width="185" height="68" rx="10" fill="#1e293b" stroke="#94a3b8" />
+          <text x="132" y="87" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="700">1. Laptop</text>
+          <text x="132" y="109" text-anchor="middle" fill="#38bdf8" font-size="11.5">git push origin main</text>
+
+          <rect x="285" y="60" width="210" height="68" rx="10" fill="#1e293b" stroke="#94a3b8" />
+          <text x="390" y="87" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="700">2. GitHub Repo</text>
+          <text x="390" y="109" text-anchor="middle" fill="#fbbf24" font-size="11.5">EC2 runs: git pull</text>
+
+          <rect x="555" y="60" width="325" height="68" rx="10" fill="#1e293b" stroke="#fbbf24" />
+          <text x="717" y="85" text-anchor="middle" fill="#fbbf24" font-size="12.5" font-weight="700">3. AWS EC2 (Has src/ + build:)</text>
+          <text x="717" y="107" text-anchor="middle" fill="#e2e8f0" font-size="11">docker compose -f docker-compose.prod.yml up -d --build</text>
+
+          <line x1="225" y1="94" x2="279" y2="94" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrB1)" />
+          <line x1="495" y1="94" x2="549" y2="94" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrB1)" />
+
+          <!-- Option B -->
+          <rect x="20" y="166" width="880" height="138" rx="14" fill="#162032" stroke="#4ade80" stroke-width="2" />
+          <text x="40" y="192" fill="#4ade80" font-size="13.5" font-weight="700">OPTION B (Global Industry Standard): CI/CD Builds Image &rarr; EC2 Only Pulls Pre-Built Image</text>
+
+          <rect x="40" y="210" width="160" height="76" rx="10" fill="#1e293b" stroke="#94a3b8" />
+          <text x="120" y="238" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="700">1. Laptop</text>
+          <text x="120" y="260" text-anchor="middle" fill="#38bdf8" font-size="11.5">git push</text>
+
+          <rect x="235" y="210" width="215" height="76" rx="10" fill="#1e293b" stroke="#38bdf8" />
+          <text x="342" y="235" text-anchor="middle" fill="#38bdf8" font-size="12" font-weight="700">2. GitHub Actions (CI)</text>
+          <text x="342" y="254" text-anchor="middle" fill="#e2e8f0" font-size="11">docker build (Stage 1 &rarr; 2)</text>
+          <text x="342" y="272" text-anchor="middle" fill="#94a3b8" font-size="10.5">Pushes finished Stage 2 image</text>
+
+          <rect x="485" y="210" width="165" height="76" rx="10" fill="#1e293b" stroke="#c084fc" />
+          <text x="567" y="235" text-anchor="middle" fill="#c084fc" font-size="12" font-weight="700">3. Registry</text>
+          <text x="567" y="255" text-anchor="middle" fill="#f8fafc" font-size="11.5">AWS ECR / GHCR</text>
+          <text x="567" y="272" text-anchor="middle" fill="#94a3b8" font-size="10.5">Stores :f4e812c</text>
+
+          <rect x="685" y="210" width="195" height="76" rx="10" fill="#1e293b" stroke="#4ade80" />
+          <text x="782" y="235" text-anchor="middle" fill="#4ade80" font-size="12" font-weight="700">4. AWS EC2 (NO src/!)</text>
+          <text x="782" y="254" text-anchor="middle" fill="#e2e8f0" font-size="11">compose pull &amp;&amp; up -d</text>
+          <text x="782" y="272" text-anchor="middle" fill="#86efac" font-size="10.5">Runs image: directly</text>
+
+          <line x1="200" y1="248" x2="229" y2="248" stroke="#4ade80" stroke-width="2.2" marker-end="url(#arrG1)" />
+          <line x1="450" y1="248" x2="479" y2="248" stroke="#4ade80" stroke-width="2.2" marker-end="url(#arrG1)" />
+          <line x1="650" y1="248" x2="679" y2="248" stroke="#4ade80" stroke-width="2.2" marker-end="url(#arrG1)" />
+        </svg>
+        <p class="diagram-caption">Figure 1: Option A builds on EC2 after <code>git pull</code>; Option B builds in CI and ships only the compiled Stage 2 image to EC2.</p>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <h3 style="margin-top: 0; color: var(--amber);">Local / Option A Compose (<code>build:</code>)</h3>
+          <pre>services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "${PORT:-8080}:${PORT:-8080}"</pre>
+        </div>
+        <div>
+          <h3 style="margin-top: 0; color: var(--green);">Cloud / Option B Compose (<code>image:</code>)</h3>
+          <pre>services:
+  api:
+    image: ${ECR_REGISTRY}/nodejsadv-api:${IMAGE_TAG:-latest}
+    ports:
+      - "${PORT:-8080}:${PORT:-8080}"</pre>
+        </div>
+      </div>
+
+      <div class="callout info">
+        <span class="callout-title">Why Option B Is Preferred in Real Production</span>
+        <ul style="margin-bottom: 0;">
+          <li><strong>Zero source code on EC2:</strong> EC2 only stores <code>docker-compose.prod.yml</code> and your real production <code>.env</code> secrets.</li>
+          <li><strong>Zero build load on EC2:</strong> Live production users never experience CPU/RAM spikes from <code>pnpm install</code> or <code>tsc</code> running on the web server.</li>
+          <li><strong>Same artifact across servers:</strong> Whether you run 1 EC2 instance or 10 servers behind a load balancer, all pull the exact same tested image.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- QUESTION 2: How image names & tags are defined on each build -->
+    <section>
+      <div class="qa-header">
+        <span class="q-tag">Question 2</span>
+        <h2>How is the Docker image name &amp; tag defined on each production build?</h2>
+      </div>
+
+      <p>Every registry image name has four parts:</p>
+
+      <!-- SVG 2: Anatomy of Production Image Name -->
+      <div class="diagram-box">
+        <svg viewBox="0 0 920 195" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Breakdown of production Docker image name and tag structure">
+          <rect x="20" y="24" width="320" height="72" rx="12" fill="#162032" stroke="#c084fc" stroke-width="2" />
+          <text x="180" y="54" text-anchor="middle" fill="#c084fc" font-size="13.5" font-weight="800">123456.dkr.ecr.ap-south-1...</text>
+          <text x="180" y="77" text-anchor="middle" fill="#94a3b8" font-size="11.5">1. Registry Server (AWS ECR / ghcr.io / Docker Hub)</text>
+
+          <text x="352" y="64" text-anchor="middle" fill="#f8fafc" font-size="22" font-weight="700">/</text>
+
+          <rect x="364" y="24" width="160" height="72" rx="12" fill="#162032" stroke="#38bdf8" stroke-width="2" />
+          <text x="444" y="54" text-anchor="middle" fill="#38bdf8" font-size="15" font-weight="800">myorg</text>
+          <text x="444" y="77" text-anchor="middle" fill="#94a3b8" font-size="11.5">2. Account / Org</text>
+
+          <text x="536" y="64" text-anchor="middle" fill="#f8fafc" font-size="22" font-weight="700">/</text>
+
+          <rect x="548" y="24" width="175" height="72" rx="12" fill="#162032" stroke="#4ade80" stroke-width="2" />
+          <text x="635" y="54" text-anchor="middle" fill="#4ade80" font-size="15" font-weight="800">nodejsadv-api</text>
+          <text x="635" y="77" text-anchor="middle" fill="#94a3b8" font-size="11.5">3. App / Service Name</text>
+
+          <text x="735" y="64" text-anchor="middle" fill="#f8fafc" font-size="22" font-weight="700">:</text>
+
+          <rect x="747" y="24" width="153" height="72" rx="12" fill="#162032" stroke="#fbbf24" stroke-width="2" />
+          <text x="823" y="54" text-anchor="middle" fill="#fbbf24" font-size="16" font-weight="800">f4e812c</text>
+          <text x="823" y="77" text-anchor="middle" fill="#94a3b8" font-size="11.5">4. Build Version Tag</text>
+
+          <rect x="140" y="120" width="640" height="54" rx="10" fill="#1e293b" stroke="#334155" />
+          <text x="460" y="144" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">Docker Hub example: sathiya/nodejsadv-api:f4e812c</text>
+          <text x="460" y="162" text-anchor="middle" fill="#94a3b8" font-size="11.5">GHCR example: ghcr.io/sathiya/nodejsadv-api:f4e812c</text>
+        </svg>
+        <p class="diagram-caption">Figure 2: Anatomy of a versioned production image name and tag.</p>
+      </div>
+
+      <h3>Why You Should NEVER Rely Only on <code>:latest</code></h3>
+      <p>
+        If every CI build overwrites <code>:latest</code>, you lose history and cannot roll back if a new deployment has a bug. Instead, CI/CD automatically gives each build a unique tag (and optionally moves <code>:latest</code> alongside it):
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Tagging Strategy</th>
+            <th>Example Image Tag</th>
+            <th>How It Works</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Git Commit SHA</strong> <em>(most common)</em></td>
+            <td><code>nodejsadv-api:f4e812c</code></td>
+            <td>CI uses the short Git commit hash (<code>github.sha</code>) automatically generated on every push.</td>
+          </tr>
+          <tr>
+            <td><strong>Semantic Release Tag</strong></td>
+            <td><code>nodejsadv-api:v1.2.0</code></td>
+            <td>Triggered when you create a release tag (<code>git tag v1.2.0</code>).</td>
+          </tr>
+          <tr>
+            <td><strong>CI Run Number</strong></td>
+            <td><code>nodejsadv-api:build-142</code></td>
+            <td>Uses sequential build numbers (<code>github.run_number</code>).</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>How EC2 Deploys &amp; Rolls Back Without Editing <code>docker-compose.prod.yml</code></h3>
+      <p>Using <code>${IMAGE_TAG:-latest}</code> inside <code>docker-compose.prod.yml</code> lets CI pass any version at deploy time:</p>
+      <pre># 1. Deploy newly built commit f4e812c on EC2:
+IMAGE_TAG=f4e812c docker compose -f docker-compose.prod.yml pull api
+IMAGE_TAG=f4e812c docker compose -f docker-compose.prod.yml up -d
+
+# 2. Broken in production? Instant 1-line rollback to previous commit 9c204ab:
+IMAGE_TAG=9c204ab docker compose -f docker-compose.prod.yml up -d</pre>
+
+      <div class="callout warn">
+        <span class="callout-title">Key Rule to Remember</span>
+        <p style="margin-bottom: 0;">
+          Always tag production images with an immutable version like a Git commit SHA (<code>:f4e812c</code>) or release version (<code>:v1.2.0</code>) so you always know <em>exactly</em> which commit is running on EC2 and can roll back in seconds.
+        </p>
+      </div>
+    </section>
+
+    <footer>
+      Standalone HTML documentation created for the <code>nodejsAdv</code> project &mdash; covers AWS EC2 production deployment flow and production image naming/tagging.
+    </footer>
+  </div>
+</body>
+</html>

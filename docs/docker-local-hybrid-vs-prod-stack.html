@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Local Hybrid Dev vs. Testing 3-Container Production Locally</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #162032;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --green: #4ade80;
+      --green-soft: rgba(74, 222, 128, 0.12);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.12);
+      --purple: #c084fc;
+      --purple-soft: rgba(192, 132, 252, 0.12);
+      --red: #f87171;
+      --red-soft: rgba(248, 113, 113, 0.12);
+      --code-bg: #0b1120;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.68;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 40px 24px 72px;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 24px;
+      margin-bottom: 30px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 2rem;
+      line-height: 1.25;
+      color: #f8fafc;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 1.02rem;
+    }
+
+    section {
+      margin-bottom: 42px;
+    }
+
+    .qa-header {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 18px;
+    }
+
+    .q-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--amber);
+      margin-bottom: 4px;
+    }
+
+    .qa-header h2 {
+      margin: 0;
+      font-size: 1.28rem;
+      color: #f8fafc;
+      line-height: 1.35;
+    }
+
+    h3 {
+      margin-top: 22px;
+      margin-bottom: 8px;
+      font-size: 1.08rem;
+      color: #f1f5f9;
+    }
+
+    p {
+      margin: 0 0 14px;
+    }
+
+    ul, ol {
+      margin: 0 0 16px;
+      padding-left: 22px;
+    }
+
+    li {
+      margin-bottom: 7px;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--code-bg);
+      color: #e0f2fe;
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid #1e293b;
+    }
+
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88rem;
+      line-height: 1.55;
+      color: #e2e8f0;
+      margin: 14px 0 20px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+      margin: 16px 0 22px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .card-badge {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .b-blue { background: var(--accent-soft); color: var(--accent); }
+    .b-green { background: var(--green-soft); color: var(--green); }
+    .b-amber { background: var(--amber-soft); color: var(--amber); }
+
+    .diagram-box {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin: 18px 0 22px;
+    }
+
+    .diagram-caption {
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 10px;
+      margin-bottom: 0;
+    }
+
+    .diagram-box svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0 22px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      font-size: 0.94rem;
+    }
+
+    th {
+      background: var(--surface-alt);
+      color: #f8fafc;
+      font-weight: 600;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .callout {
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin: 18px 0;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .callout.info {
+      background: var(--accent-soft);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .callout.success {
+      background: var(--green-soft);
+      border-color: rgba(74, 222, 128, 0.35);
+    }
+
+    .callout.warn {
+      background: var(--amber-soft);
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+
+    .callout-title {
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .callout.info .callout-title { color: var(--accent); }
+    .callout.success .callout-title { color: var(--green); }
+    .callout.warn .callout-title { color: var(--amber); }
+
+    footer {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="badge">nodejsAdv &bull; Local Workflow Guide</span>
+      <h1>Hybrid Dev Locally + Testing the 3-Container Production Stack Locally</h1>
+      <p class="subtitle">
+        How to combine fast daily Hybrid development on your Windows laptop with a full 3-container (<code>api</code> + <code>redis</code> + <code>mongo</code>) production dry-run before deploying to the cloud.
+      </p>
+    </header>
+
+    <!-- OVERVIEW -->
+    <section>
+      <div class="qa-header">
+        <span class="q-tag">Answer</span>
+        <h2>Can we use Hybrid mode locally for daily coding AND also test the 3-container production setup locally on the same laptop?</h2>
+      </div>
+
+      <p>
+        <strong>Yes, 100%!</strong> Running <strong>Hybrid mode</strong> while coding and then spinning up the <strong>full 3-container production stack locally</strong> before deploying is one of the smartest engineering habits you can build. If the 3-container production build works on your laptop, you know the exact same image will run cleanly on AWS, DigitalOcean, or Kubernetes.
+      </p>
+
+      <!-- SVG 1: Two Modes on Your Laptop -->
+      <div class="diagram-box">
+        <svg viewBox="0 0 920 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Comparing Mode 1 Hybrid Dev vs Mode 2 Local 3-Container Production Dry Run">
+          <defs>
+            <marker id="arrB" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L9,3 z" fill="#38bdf8" />
+            </marker>
+            <marker id="arrG" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L9,3 z" fill="#4ade80" />
+            </marker>
+          </defs>
+
+          <!-- Mode 1 -->
+          <rect x="20" y="18" width="425" height="284" rx="14" fill="#162032" stroke="#38bdf8" stroke-width="2" />
+          <text x="232" y="46" text-anchor="middle" fill="#38bdf8" font-size="14" font-weight="700">MODE 1: DAILY HYBRID DEV</text>
+          <text x="232" y="65" text-anchor="middle" fill="#94a3b8" font-size="11.5">Fastest coding &amp; debugging on Windows</text>
+
+          <rect x="46" y="84" width="372" height="68" rx="10" fill="#1e293b" stroke="#94a3b8" />
+          <text x="232" y="109" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">Node.js Directly on Windows (pnpm dev)</text>
+          <text x="232" y="131" text-anchor="middle" fill="#38bdf8" font-size="12">Connects to localhost:6379 &amp; localhost:27017</text>
+
+          <line x1="232" y1="152" x2="232" y2="180" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrB)" />
+
+          <rect x="46" y="186" width="372" height="84" rx="10" fill="#0b1120" stroke="#38bdf8" stroke-dasharray="6,4" />
+          <text x="232" y="207" text-anchor="middle" fill="#fbbf24" font-size="11.5" font-weight="700">DOCKER (docker compose up -d)</text>
+          <rect x="66" y="218" width="152" height="40" rx="8" fill="#1e293b" stroke="#fbbf24" />
+          <text x="142" y="243" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="700">redis (:6379)</text>
+          <rect x="246" y="218" width="152" height="40" rx="8" fill="#1e293b" stroke="#c084fc" />
+          <text x="322" y="243" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="700">mongo (:27017)</text>
+
+          <!-- Mode 2 -->
+          <rect x="475" y="18" width="425" height="284" rx="14" fill="#162032" stroke="#4ade80" stroke-width="2" />
+          <text x="687" y="46" text-anchor="middle" fill="#4ade80" font-size="14" font-weight="700">MODE 2: LOCAL 3-CONTAINER PROD TEST</text>
+          <text x="687" y="65" text-anchor="middle" fill="#94a3b8" font-size="11.5">docker compose -f docker-compose.prod.yml up --build</text>
+
+          <rect x="555" y="80" width="265" height="46" rx="10" fill="#1e293b" stroke="#94a3b8" />
+          <text x="687" y="108" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="700">Postman / Browser &#8594; localhost:8080</text>
+
+          <line x1="687" y1="126" x2="687" y2="152" stroke="#4ade80" stroke-width="2.2" marker-end="url(#arrG)" />
+
+          <rect x="498" y="158" width="380" height="124" rx="12" fill="#0b1120" stroke="#4ade80" stroke-dasharray="6,4" />
+          <text x="688" y="180" text-anchor="middle" fill="#4ade80" font-size="11.5" font-weight="700">DOCKER NETWORK (All 3 Containers Inside)</text>
+
+          <rect x="514" y="194" width="106" height="72" rx="8" fill="#1e293b" stroke="#4ade80" />
+          <text x="567" y="218" text-anchor="middle" fill="#4ade80" font-size="12" font-weight="700">api</text>
+          <text x="567" y="236" text-anchor="middle" fill="#e2e8f0" font-size="11">node dist/</text>
+          <text x="567" y="253" text-anchor="middle" fill="#94a3b8" font-size="10.5">8080:8080</text>
+
+          <rect x="635" y="194" width="106" height="72" rx="8" fill="#1e293b" stroke="#fbbf24" />
+          <text x="688" y="218" text-anchor="middle" fill="#fbbf24" font-size="12" font-weight="700">redis</text>
+          <text x="688" y="236" text-anchor="middle" fill="#e2e8f0" font-size="11">redis:6379</text>
+          <text x="688" y="253" text-anchor="middle" fill="#94a3b8" font-size="10.5">internal DNS</text>
+
+          <rect x="756" y="194" width="106" height="72" rx="8" fill="#1e293b" stroke="#c084fc" />
+          <text x="809" y="218" text-anchor="middle" fill="#c084fc" font-size="12" font-weight="700">mongo</text>
+          <text x="809" y="236" text-anchor="middle" fill="#e2e8f0" font-size="11">mongo:27017</text>
+          <text x="809" y="253" text-anchor="middle" fill="#94a3b8" font-size="10.5">internal DNS</text>
+        </svg>
+        <p class="diagram-caption">Figure 1: Use Mode 1 while actively coding, and Mode 2 right on your laptop to verify the production build before deploying.</p>
+      </div>
+    </section>
+
+    <!-- STEP-BY-STEP MODE 1 vs MODE 2 -->
+    <section>
+      <div class="qa-header">
+        <span class="q-tag">Step-by-Step Workflow</span>
+        <h2>How Both Modes Work Side by Side</h2>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <span class="card-badge b-blue">Mode 1 &bull; Daily Hybrid Coding</span>
+          <h3 style="margin-top: 0;">1. Start DB / Redis Containers</h3>
+          <pre style="margin-bottom: 12px;">docker compose up -d</pre>
+          <h3>2. Run Node.js Locally</h3>
+          <pre style="margin-bottom: 12px;">pnpm dev</pre>
+          <ul style="margin-bottom: 0; font-size: 0.93rem;">
+            <li>Uses <code>.env</code> with <code>REDIS_HOST=localhost</code> and <code>DB_HOST=localhost</code>.</li>
+            <li><code>tsc --watch</code> + <code>nodemon</code> reloads changes in under 1 second.</li>
+            <li>VS Code breakpoints work directly.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <span class="card-badge b-green">Mode 2 &bull; Local 3-Container Prod Check</span>
+          <h3 style="margin-top: 0;">1. Stop Hybrid Node &amp; Dev Containers</h3>
+          <pre style="margin-bottom: 12px;"># Press Ctrl+C on pnpm dev
+docker compose down</pre>
+          <h3>2. Build &amp; Start All 3 Prod Containers</h3>
+          <pre style="margin-bottom: 12px;">docker compose -f docker-compose.prod.yml up --build</pre>
+          <ul style="margin-bottom: 0; font-size: 0.93rem;">
+            <li>Builds your real TypeScript <code>dist/</code> image.</li>
+            <li><code>api</code> connects to <code>REDIS_HOST=redis</code> and <code>DB_HOST=mongo</code>.</li>
+            <li>Test live endpoints at <code>http://localhost:8080</code>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout warn">
+        <span class="callout-title">Important: Stop Mode 1 Before Starting Mode 2 (Avoid Port Clashes)</span>
+        <p style="margin-bottom: 0;">
+          Both modes use port <code>8080</code> (API) and port <code>6379</code> (Redis) on your laptop. Before running the 3-container production test, stop <code>pnpm dev</code> (so Windows port <code>8080</code> is free) and run <code>docker compose down</code> (so port <code>6379</code> is free). Your Redis data stays safe inside the <code>redis_data</code> volume!
+        </p>
+      </div>
+    </section>
+
+    <!-- FILES NEEDED -->
+    <section>
+      <div class="qa-header">
+        <span class="q-tag">Blueprint Files</span>
+        <h2>What Files You Use for the 3-Container Production Test</h2>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>File</th>
+            <th>Purpose</th>
+            <th>Used By</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>docker-compose.yml</code></td>
+            <td>Starts local Redis (and optionally Mongo) for daily Hybrid development.</td>
+            <td>Mode 1 (Daily Coding)</td>
+          </tr>
+          <tr>
+            <td><code>Dockerfile</code></td>
+            <td>Multi-stage build: compiles <code>src/</code> &rarr; <code>dist/</code> and packages only production dependencies.</td>
+            <td>Mode 2 (Prod Test &amp; Cloud)</td>
+          </tr>
+          <tr>
+            <td><code>.dockerignore</code></td>
+            <td>Excludes local <code>node_modules</code>, <code>dist</code>, <code>.env</code>, <code>.git</code>, <code>logs</code> from <code>COPY . .</code>.</td>
+            <td>Mode 2 (Prod Test &amp; Cloud)</td>
+          </tr>
+          <tr>
+            <td><code>docker-compose.prod.yml</code></td>
+            <td>Runs <code>api</code> + <code>redis</code> + <code>mongo</code> together, wiring <code>REDIS_HOST=redis</code> &amp; <code>DB_HOST=mongo</code>.</td>
+            <td>Mode 2 (Local 3-Container Test)</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>How Environment Variables Switch Automatically</h3>
+      <p>
+        You do <strong>not</strong> have to change your TypeScript source code when switching between Mode 1 and Mode 2! In <code>docker-compose.prod.yml</code>, the <code>environment:</code> block simply overrides the hostnames for the containerized <code>api</code> service:
+      </p>
+      <pre>services:
+  api:
+    build: .
+    ports:
+      - "8080:8080"
+    env_file:
+      - .env                    # Keeps your JWT secrets, API keys, etc.
+    environment:
+      NODE_ENV: production
+      REDIS_HOST: redis         # Overrides "localhost" from .env!
+      DB_HOST: mongo            # Overrides "localhost" from .env!
+    depends_on:
+      - redis
+      - mongo</pre>
+
+      <div class="callout success">
+        <span class="callout-title">Checklist Before Deploying to AWS / Cloud</span>
+        <ol style="margin-bottom: 0;">
+          <li>Develop fast all week in <strong>Mode 1 (Hybrid)</strong>.</li>
+          <li>Before committing/deploying, switch to <strong>Mode 2 (<code>docker compose -f docker-compose.prod.yml up --build</code>)</strong>.</li>
+          <li>Verify Swagger/Postman hits <code>http://localhost:8080</code> cleanly, Redis caching works, and MongoDB reads/writes work across containers.</li>
+          <li>Shut down Mode 2 (<code>docker compose -f docker-compose.prod.yml down</code>) and switch right back to Mode 1 anytime!</li>
+        </ol>
+      </div>
+    </section>
+
+    <footer>
+      Standalone HTML documentation created for the <code>nodejsAdv</code> project &mdash; covers using Hybrid Dev locally alongside local 3-Container Production testing.
+    </footer>
+  </div>
+</body>
+</html>

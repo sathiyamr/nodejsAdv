@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>docker-compose.yml Details &amp; Auto-Generated Names (nodejsadv_default)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #162032;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --green: #4ade80;
+      --green-soft: rgba(74, 222, 128, 0.12);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.12);
+      --purple: #c084fc;
+      --purple-soft: rgba(192, 132, 252, 0.12);
+      --red: #f87171;
+      --red-soft: rgba(248, 113, 113, 0.12);
+      --code-bg: #0b1120;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.68;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 40px 24px 72px;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 24px;
+      margin-bottom: 30px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 2rem;
+      line-height: 1.25;
+      color: #f8fafc;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 1.02rem;
+    }
+
+    section {
+      margin-bottom: 44px;
+    }
+
+    .qa-header {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 18px;
+    }
+
+    .q-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--amber);
+      margin-bottom: 4px;
+    }
+
+    .qa-header h2 {
+      margin: 0;
+      font-size: 1.28rem;
+      color: #f8fafc;
+      line-height: 1.35;
+    }
+
+    h3 {
+      margin-top: 24px;
+      margin-bottom: 8px;
+      font-size: 1.08rem;
+      color: #f1f5f9;
+    }
+
+    p {
+      margin: 0 0 14px;
+    }
+
+    ul, ol {
+      margin: 0 0 16px;
+      padding-left: 22px;
+    }
+
+    li {
+      margin-bottom: 7px;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--code-bg);
+      color: #e0f2fe;
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid #1e293b;
+    }
+
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88rem;
+      line-height: 1.55;
+      color: #e2e8f0;
+      margin: 14px 0 20px;
+    }
+
+    .diagram-box {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin: 18px 0 22px;
+    }
+
+    .diagram-caption {
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 10px;
+      margin-bottom: 0;
+    }
+
+    .diagram-box svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0 22px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      font-size: 0.94rem;
+    }
+
+    th {
+      background: var(--surface-alt);
+      color: #f8fafc;
+      font-weight: 600;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .callout {
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin: 18px 0;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .callout.info {
+      background: var(--accent-soft);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .callout.success {
+      background: var(--green-soft);
+      border-color: rgba(74, 222, 128, 0.35);
+    }
+
+    .callout-title {
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .callout.info .callout-title { color: var(--accent); }
+    .callout.success .callout-title { color: var(--green); }
+
+    footer {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="badge">nodejsAdv &bull; docker-compose.yml Walkthrough</span>
+      <h1>Explaining <code>docker-compose.yml</code> Clauses &amp; <code>nodejsadv_default</code></h1>
+      <p class="subtitle">
+        Detailed breakdown of port defaults, <code>/app/node_modules</code> protection, <code>service_healthy</code> startup ordering, automatic networks, <code>command</code> vs. <code>CMD</code>, and where <code>nodejsadv_default</code> comes from.
+      </p>
+    </header>
+
+    <!-- QUESTION 1 -->
+    <section>
+      <div class="qa-header">
+        <span class="q-tag">Question 1</span>
+        <h2>Explaining the 5 Key Clauses in <code>docker-compose.yml</code></h2>
+      </div>
+
+      <h3>1. <code>"${PORT:-8080}:${PORT:-8080}"</code></h3>
+      <p>
+        The syntax <code>${VAR:-default}</code> means: <strong>"Use <code>VAR</code> from <code>.env</code>, or fall back to <code>8080</code> if <code>VAR</code> is missing or empty."</strong>
+      </p>
+      <ul>
+        <li>If <code>.env</code> has <code>PORT=8080</code> &rarr; becomes <code>"8080:8080"</code>.</li>
+        <li>If you change <code>.env</code> to <code>PORT=5000</code> &rarr; Node listens on <code>5000</code> and Docker automatically maps <code>"5000:5000"</code> without editing <code>docker-compose.yml</code>.</li>
+      </ul>
+
+      <h3>2. <code>volumes:</code> &rarr; <code>- /app/node_modules</code></h3>
+      <p>
+        Right above it, <code>- .:/app</code> mirrors your Windows folder onto <code>/app</code> inside the Linux container.
+      </p>
+      <ul>
+        <li><strong>Without <code>- /app/node_modules</code>:</strong> your Windows <code>node_modules</code> overwrites the Linux <code>/app/node_modules</code> built inside <code>Dockerfile.dev</code>, which can crash Linux-compiled packages inside Alpine.</li>
+        <li><strong>With <code>- /app/node_modules</code>:</strong> Docker protects the container's clean Linux <code>/app/node_modules</code> while live-syncing your source files (<code>src/</code>, <code>tsconfig.json</code>, <code>logs/</code>, <code>uploads/</code>).</li>
+      </ul>
+
+      <h3>3. <code>depends_on:</code> with <code>condition: service_healthy</code></h3>
+      <p>
+        Plain <code>depends_on: [mongo, redis]</code> only waits for the containers to <em>start</em>, <strong>not</strong> for MongoDB or Redis inside them to finish booting.
+      </p>
+      <p>
+        On the very first startup, <code>mongo:7</code> takes several seconds to initialize the database and root user. Without <code>service_healthy</code>, <code>api</code> starts immediately, fails <code>connectDB()</code> in <code>src/server.ts</code>, and exits with <code>process.exit(1)</code>.
+      </p>
+
+      <!-- SVG 1: service_healthy startup flow -->
+      <div class="diagram-box">
+        <svg viewBox="0 0 920 215" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="How condition: service_healthy waits for mongo and redis healthchecks before starting api">
+          <defs>
+            <marker id="arrH" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L9,3 z" fill="#4ade80" />
+            </marker>
+          </defs>
+
+          <rect x="20" y="24" width="265" height="76" rx="10" fill="#162032" stroke="#c084fc" stroke-width="2" />
+          <text x="152" y="50" text-anchor="middle" fill="#c084fc" font-size="13" font-weight="700">mongo (Booting ~5s)</text>
+          <text x="152" y="72" text-anchor="middle" fill="#e2e8f0" font-size="11.5">healthcheck: mongosh ping == ok</text>
+
+          <rect x="20" y="116" width="265" height="76" rx="10" fill="#162032" stroke="#fbbf24" stroke-width="2" />
+          <text x="152" y="142" text-anchor="middle" fill="#fbbf24" font-size="13" font-weight="700">redis (Booting ~1s)</text>
+          <text x="152" y="164" text-anchor="middle" fill="#e2e8f0" font-size="11.5">healthcheck: redis-cli ping == PONG</text>
+
+          <rect x="355" y="64" width="215" height="86" rx="12" fill="#1e293b" stroke="#4ade80" stroke-width="2" />
+          <text x="462" y="95" text-anchor="middle" fill="#4ade80" font-size="13" font-weight="700">Both Healthy?</text>
+          <text x="462" y="117" text-anchor="middle" fill="#e2e8f0" font-size="11.5">Docker checks every 5s</text>
+          <text x="462" y="135" text-anchor="middle" fill="#86efac" font-size="11.5">Waits until BOTH pass!</text>
+
+          <rect x="640" y="64" width="260" height="86" rx="12" fill="#162032" stroke="#38bdf8" stroke-width="2" />
+          <text x="770" y="95" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="700">api starts cleanly!</text>
+          <text x="770" y="117" text-anchor="middle" fill="#e2e8f0" font-size="11.5">connectDB() &amp; connectRedis()</text>
+          <text x="770" y="135" text-anchor="middle" fill="#4ade80" font-size="11.5">succeed on the first try</text>
+
+          <line x1="285" y1="62" x2="349" y2="92" stroke="#4ade80" stroke-width="2.2" marker-end="url(#arrH)" />
+          <line x1="285" y1="154" x2="349" y2="122" stroke="#4ade80" stroke-width="2.2" marker-end="url(#arrH)" />
+          <line x1="570" y1="107" x2="634" y2="107" stroke="#4ade80" stroke-width="2.5" marker-end="url(#arrH)" />
+        </svg>
+        <p class="diagram-caption">Figure 1: <code>condition: service_healthy</code> prevents <code>api</code> from crashing during MongoDB's initial boot.</p>
+      </div>
+
+      <h3>4. "I don't see any <code>networks:</code> section"</h3>
+      <p>
+        Docker Compose <strong>automatically creates a private network</strong> for every <code>docker-compose.yml</code> file and connects <code>api</code>, <code>redis</code>, and <code>mongo</code> to it. Because they are already on the same network, <code>REDIS_HOST=redis</code> and <code>DB_HOST=mongo</code> work immediately with zero <code>networks:</code> config needed.
+      </p>
+
+      <h3>5. <code>command: pnpm dev</code> &mdash; isn't it already in <code>Dockerfile.dev</code>?</h3>
+      <p>
+        <strong>Yes!</strong> <code>Dockerfile.dev</code> already ends with <code>CMD ["pnpm", "dev"]</code>, so <code>command: pnpm dev</code> in <code>docker-compose.yml</code> is optional right now. Including it makes it visible at a glance inside Compose and shows where you can override <code>CMD</code> (for example running <code>pnpm test</code> or <code>pnpm start</code> instead).
+      </p>
+    </section>
+
+    <!-- QUESTION 2 -->
+    <section>
+      <div class="qa-header">
+        <span class="q-tag">Question 2</span>
+        <h2>Where does the network name <code>nodejsadv_default</code> come from?</h2>
+      </div>
+
+      <p>
+        It comes from your <strong>project folder name (lowercased) + <code>_default</code></strong>:
+      </p>
+
+      <!-- SVG 2: Folder Name -> Auto Prefix -->
+      <div class="diagram-box">
+        <svg viewBox="0 0 920 205" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="How project folder nodejsAdv generates nodejsadv_default network and prefixed volumes">
+          <defs>
+            <marker id="arrN" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L9,3 z" fill="#38bdf8" />
+            </marker>
+          </defs>
+
+          <rect x="20" y="55" width="235" height="96" rx="12" fill="#162032" stroke="#fbbf24" stroke-width="2" />
+          <text x="137" y="88" text-anchor="middle" fill="#fbbf24" font-size="13" font-weight="700">Project Folder</text>
+          <text x="137" y="114" text-anchor="middle" fill="#f8fafc" font-size="18" font-weight="800">nodejsAdv</text>
+          <text x="137" y="136" text-anchor="middle" fill="#94a3b8" font-size="11.5">(lowercased &rarr; nodejsadv)</text>
+
+          <line x1="255" y1="103" x2="335" y2="70" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrN)" />
+          <line x1="255" y1="103" x2="335" y2="144" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrN)" />
+
+          <rect x="342" y="24" width="558" height="72" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="1.8" />
+          <text x="621" y="53" text-anchor="middle" fill="#38bdf8" font-size="14" font-weight="700">Default Network: nodejsadv_default</text>
+          <text x="621" y="76" text-anchor="middle" fill="#94a3b8" font-size="12">Created automatically &bull; Verify with: docker network ls</text>
+
+          <rect x="342" y="112" width="558" height="72" rx="10" fill="#1e293b" stroke="#4ade80" stroke-width="1.8" />
+          <text x="621" y="141" text-anchor="middle" fill="#4ade80" font-size="14" font-weight="700">Named Volumes: nodejsadv_redis_data &amp; nodejsadv_mongo_data</text>
+          <text x="621" y="164" text-anchor="middle" fill="#94a3b8" font-size="12">Prefixed automatically &bull; Verify with: docker volume ls</text>
+        </svg>
+        <p class="diagram-caption">Figure 2: Docker Compose uses the folder name (<code>nodejsAdv</code> &rarr; <code>nodejsadv</code>) to namespace the project's network and volumes.</p>
+      </div>
+
+      <div class="callout info">
+        <span class="callout-title">How to Inspect Live in PowerShell</span>
+        <p style="margin-bottom: 0;">
+          After running <code>docker compose up -d</code>, run <code>docker network ls</code> and <code>docker volume ls</code> &mdash; you will see <code>nodejsadv_default</code>, <code>nodejsadv_redis_data</code>, and <code>nodejsadv_mongo_data</code> listed automatically.
+        </p>
+      </div>
+    </section>
+
+    <!-- FULL REFERENCE -->
+    <section>
+      <div class="qa-header">
+        <span class="q-tag">Full Reference</span>
+        <h2>Complete <code>docker-compose.yml</code> File (3-Container Dev Setup)</h2>
+      </div>
+
+      <pre>services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: nodejs-api
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8080}:${PORT:-8080}"
+      - "9229:9229"
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: development
+      REDIS_HOST: redis
+      DB_HOST: mongo
+    volumes:
+      - .:/app
+      - /app/node_modules
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: pnpm dev
+
+  redis:
+    image: redis/redis-stack:latest
+    container_name: redis-stack
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+      - "8001:8001"
+    environment:
+      REDIS_ARGS: "--requirepass ${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env}"
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env}
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    volumes:
+      - redis_data:/data
+
+  mongo:
+    image: mongo:7
+    container_name: mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${DB_USER:?DB_USER must be set in .env}
+      MONGO_INITDB_ROOT_PASSWORD: ${DB_USER_PWD:?DB_USER_PWD must be set in .env}
+      MONGO_INITDB_DATABASE: ${DB_NAME:?DB_NAME must be set in .env}
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    volumes:
+      - mongo_data:/data/db
+
+volumes:
+  redis_data:
+  mongo_data:</pre>
+    </section>
+
+    <footer>
+      Standalone HTML documentation created for the <code>nodejsAdv</code> project &mdash; covers <code>docker-compose.yml</code> clauses and Compose's automatic <code>nodejsadv_default</code> naming.
+    </footer>
+  </div>
+</body>
+</html>

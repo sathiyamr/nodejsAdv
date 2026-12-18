@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MongoDB authSource, username, pwd, db &amp; db.createUser() — Detailed Guide</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #162032;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --green: #4ade80;
+      --green-soft: rgba(74, 222, 128, 0.12);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.12);
+      --red: #f87171;
+      --red-soft: rgba(248, 113, 113, 0.12);
+      --code-bg: #0b1120;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.68;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 40px 24px 72px;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 24px;
+      margin-bottom: 30px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 2rem;
+      line-height: 1.25;
+      color: #f8fafc;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 1.02rem;
+    }
+
+    section {
+      margin-bottom: 44px;
+    }
+
+    .qa-header {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 18px;
+    }
+
+    .q-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--amber);
+      margin-bottom: 4px;
+    }
+
+    .qa-header h2 {
+      margin: 0;
+      font-size: 1.28rem;
+      color: #f8fafc;
+      line-height: 1.35;
+    }
+
+    h3 {
+      margin-top: 22px;
+      margin-bottom: 8px;
+      font-size: 1.08rem;
+      color: #f1f5f9;
+    }
+
+    p {
+      margin: 0 0 14px;
+    }
+
+    ul, ol {
+      margin: 0 0 16px;
+      padding-left: 22px;
+    }
+
+    li {
+      margin-bottom: 7px;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--code-bg);
+      color: #e0f2fe;
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid #1e293b;
+    }
+
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88rem;
+      line-height: 1.55;
+      color: #e2e8f0;
+      margin: 10px 0 18px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+      margin: 16px 0 22px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .diagram-box {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin: 18px 0 24px;
+      text-align: center;
+    }
+
+    .diagram-box img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 8px;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .diagram-caption {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 10px;
+      margin-bottom: 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0 22px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      font-size: 0.94rem;
+    }
+
+    th {
+      background: var(--surface-alt);
+      color: #f8fafc;
+      font-weight: 600;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .callout {
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin: 18px 0;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .callout.info {
+      background: var(--accent-soft);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .callout.success {
+      background: var(--green-soft);
+      border-color: rgba(74, 222, 128, 0.35);
+    }
+
+    .callout.danger {
+      background: var(--red-soft);
+      border-color: rgba(248, 113, 113, 0.35);
+    }
+
+    .callout-title {
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .callout.info .callout-title { color: var(--accent); }
+    .callout.success .callout-title { color: var(--green); }
+    .callout.danger .callout-title { color: var(--red); }
+
+    footer {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="badge">nodejsAdv &bull; MongoDB Authentication Guide</span>
+      <h1>MongoDB <code>authSource</code>, <code>username</code>, <code>pwd</code>, <code>db</code> &amp; <code>db.createUser()</code></h1>
+      <p class="subtitle">
+        Complete detailed explanation of what <code>authSource</code> means in <code>src/config.ts</code>, how it differs from <code>username</code> / <code>pwd</code> / <code>db</code>, and how <code>db.createUser()</code> in <code>mongosh</code> vs. Docker <code>mongo:7</code> ties everything together.
+      </p>
+    </header>
+
+    <div class="diagram-box">
+      <img src="./mongodb-authsource-diagram.jpg" alt="MongoDB Login Explained infographic showing username, pwd, authSource, db, and Local mongosh vs Docker mongo:7" />
+      <p class="diagram-caption">Visual overview: Office Building Analogy and where <code>db.createUser()</code> saves your login in Local vs. Docker MongoDB.</p>
+    </div>
+
+    <!-- SECTION 1 -->
+    <section>
+      <div class="qa-header">
+        <span class="q-tag">Question 1</span>
+        <h2>In <code>src/config.ts</code>, what is <code>authSource: process.env.DB_AUTH_SOURCE || "admin"</code>?</h2>
+      </div>
+
+      <p>
+        Unlike MySQL or PostgreSQL (where user accounts exist at the global server level), in MongoDB <strong>every username and password is stored inside a specific database</strong>.
+      </p>
+      <p>
+        <strong><code>authSource</code></strong> tells MongoDB <strong>which database holds your username and password</strong> so it knows where to check your login.
+      </p>
+
+      <h3>Inside Your Docker MongoDB Container, There Are Two Separate Databases</h3>
+      <ol>
+        <li><strong><code>myapp</code> (<code>DB_NAME</code>):</strong> Stores your application collections (<code>users</code>, <code>todos</code>, <code>apikeys</code>, <code>roles</code>, etc.).</li>
+        <li><strong><code>admin</code> (MongoDB's built-in system database):</strong> When Docker starts the official <code>mongo:7</code> image with <code>MONGO_INITDB_ROOT_USERNAME</code> and <code>MONGO_INITDB_ROOT_PASSWORD</code>, Docker automatically creates that root account inside <strong><code>admin</code></strong> &mdash; <strong>NOT</strong> inside <code>myapp</code>.</li>
+      </ol>
+
+      <div class="grid-2">
+        <div class="callout danger" style="margin: 0;">
+          <span class="callout-title">Without <code>authSource</code></span>
+          <p style="margin-bottom: 0;">
+            Mongoose connects to <code>.../myapp</code> and asks MongoDB to verify the username inside <code>myapp</code>. Because Docker saved the root user in <code>admin</code>, <code>myapp</code> does not find it &rarr; <strong><code>Authentication failed</code></strong>.
+          </p>
+        </div>
+        <div class="callout success" style="margin: 0;">
+          <span class="callout-title">With <code>authSource: "admin"</code></span>
+          <p style="margin-bottom: 0;">
+            Mongoose tells MongoDB: <em>"Check my username &amp; password inside <code>admin</code> first, and once verified, open <code>myapp</code> for my app."</em> &rarr; <strong>Connects cleanly!</strong>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2 -->
+    <section>
+      <div class="qa-header">
+        <span class="q-tag">Question 2</span>
+        <h2>What is the difference between <code>username</code>, <code>pwd</code>, <code>authSource</code>, and <code>db</code>?</h2>
+      </div>
+
+      <p>Think of logging into MongoDB like entering an office building:</p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Field</th>
+            <th>Office Building Analogy</th>
+            <th>Env Variable / Config</th>
+            <th>Example Value</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>username</code></td>
+            <td>Your <strong>ID card</strong></td>
+            <td><code>DB_USER</code></td>
+            <td><code>admin</code></td>
+          </tr>
+          <tr>
+            <td><code>pwd</code></td>
+            <td>Your <strong>PIN / Password</strong></td>
+            <td><code>DB_USER_PWD</code></td>
+            <td><code>admin123</code></td>
+          </tr>
+          <tr>
+            <td><code>authSource</code></td>
+            <td><strong>Which security desk</strong> verifies your ID &amp; PIN</td>
+            <td><code>DB_AUTH_SOURCE</code> (defaults to <code>"admin"</code>)</td>
+            <td><code>admin</code> (Docker) or <code>myapp</code> (local)</td>
+          </tr>
+          <tr>
+            <td><code>db</code></td>
+            <td><strong>Which office room</strong> you read &amp; write your data in</td>
+            <td><code>DB_NAME</code></td>
+            <td><code>myapp</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- SECTION 3 -->
+    <section>
+      <div class="qa-header">
+        <span class="q-tag">Question 3</span>
+        <h2>Where did I use <code>db.createUser(...)</code> earlier, and how does it relate to <code>authSource</code>?</h2>
+      </div>
+
+      <p>
+        When you originally set up local MongoDB on Windows using the <strong><code>mongosh</code></strong> terminal shell (or MongoDB Compass shell), you ran <code>db.createUser(...)</code> manually. In <code>mongosh</code>, <strong>whichever database you switch into with <code>use &lt;db&gt;</code> before running <code>db.createUser(...)</code> becomes that user's <code>authSource</code></strong>!
+      </p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="margin-top: 0; color: var(--accent);">Case 1: Local Windows <code>mongosh</code></h3>
+          <pre>use myapp       // Sets authSource = myapp (where this user login is saved)
+db.createUser({
+  user: "admin",
+  pwd: "your_password",
+  roles: [{ role: "readWrite", db: "myapp" }]  // App DB access = myapp
+})</pre>
+          <ul style="margin-bottom: 0;">
+            <li>Because you ran it inside <code>use myapp</code>, Mongo saved the login inside <strong><code>myapp</code></strong>.</li>
+            <li>Therefore <code>authSource</code> for that user is <strong><code>myapp</code></strong>.</li>
+            <li>That is why <code>mongodb://user:pass@localhost:27017/myapp</code> worked without <code>?authSource=admin</code> (when omitted, Mongo defaults <code>authSource</code> to the DB in the URL: <code>/myapp</code>).</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top: 0; color: var(--green);">Case 2: Docker <code>mongo:7</code> Container</h3>
+          <pre>// Docker runs this automatically on first boot:
+use admin       // Sets authSource = admin (where root login is saved)
+db.createUser({
+  user: "admin",
+  pwd: "your_password",
+  roles: [{ role: "root", db: "admin" }]
+})</pre>
+          <ul style="margin-bottom: 0;">
+            <li>When <code>MONGO_INITDB_ROOT_USERNAME</code> &amp; <code>MONGO_INITDB_ROOT_PASSWORD</code> are set in <code>docker-compose.yml</code>, Docker runs <code>db.createUser</code> inside <strong><code>admin</code></strong> automatically (no manual <code>mongosh</code> needed!).</li>
+            <li>Therefore <code>authSource</code> is <strong><code>admin</code></strong>, while your app data <code>db</code> is still <strong><code>myapp</code></strong>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout info">
+        <span class="callout-title">Do Not Confuse <code>use &lt;db&gt;</code> With Your App Data DB!</span>
+        <p style="margin-bottom: 0;">
+          When creating a user with <code>db.createUser(...)</code>, the database you switch into using <strong><code>use &lt;db&gt;</code></strong> sets the <strong><code>authSource</code></strong> (where the username/password is stored) &mdash; while <strong><code>roles: [{ role: "readWrite", db: "&lt;app_db&gt;" }]</code></strong> controls which app database that user can read/write.
+        </p>
+      </div>
+    </section>
+
+    <!-- SECTION 4 -->
+    <section>
+      <div class="qa-header">
+        <span class="q-tag">In Your Code</span>
+        <h2>How <code>src/config.ts</code> and <code>src/database/index.ts</code> Handle Both Setups</h2>
+      </div>
+
+      <pre>// src/config.ts
+export const db = {
+  name: process.env.DB_NAME || "",
+  host: process.env.DB_HOST || "",
+  port: process.env.DB_PORT || "",
+  user: process.env.DB_USER || "",
+  password: process.env.DB_USER_PWD || "",
+  authSource: process.env.DB_AUTH_SOURCE || "admin",
+  ...
+}
+
+// src/database/index.ts
+const dbCredentials =
+  db.user &amp;&amp; db.password
+    ? `${encodeURIComponent(db.user)}:${encodeURIComponent(db.password)}@`
+    : ""
+const dbURI = `mongodb://${dbCredentials}${db.host}:${db.port}/${db.name}`
+
+const options = {
+  autoIndex: true,
+  ...(db.user &amp;&amp; db.password ? { authSource: db.authSource } : {}),
+  ...
+}</pre>
+
+      <div class="callout info">
+        <span class="callout-title">Which setting to use when?</span>
+        <ul style="margin-bottom: 0;">
+          <li><strong>Using Docker <code>mongo:7</code> (<code>docker compose up</code>):</strong> Leave <code>DB_AUTH_SOURCE</code> unset (automatically defaults to <code>"admin"</code>).</li>
+          <li><strong>Connecting to your old local Windows MongoDB</strong> (where you ran <code>use myapp</code> + <code>db.createUser</code>): add <code>DB_AUTH_SOURCE=myapp</code> to your <code>.env</code>.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- SECTION 5: Should db and authSource match? -->
+    <section>
+      <div class="qa-header">
+        <span class="q-tag">Question 4</span>
+        <h2>Should <code>db</code> name and <code>authSource</code> be the same?</h2>
+      </div>
+
+      <p>
+        <strong>No &mdash; they do NOT have to be the same (and in Docker / production they are usually different)!</strong>
+      </p>
+
+      <ul>
+        <li><strong>Different (Docker <code>mongo:7</code> or custom auth DB):</strong> <code>DB_NAME=myapp</code> (or <code>mylist</code>) while <code>DB_AUTH_SOURCE=admin</code> (or <code>userpool</code>).</li>
+        <li><strong>Same (only if you created the user inside the app DB):</strong> If you ran <code>use myapp</code> followed by <code>db.createUser(...)</code>, then both <code>db</code> and <code>authSource</code> happen to be <code>myapp</code>.</li>
+      </ul>
+    </section>
+
+    <!-- SECTION 6: Custom Example (sathiya / userpool / mylist) -->
+    <section>
+      <div class="qa-header">
+        <span class="q-tag">Question 5 &bull; Hands-On Local Example</span>
+        <h2>Step-by-Step: Create User <code>sathiya</code> (<code>sathiya123</code>), <code>authSource: userpool</code>, and <code>db: mylist</code></h2>
+      </div>
+
+      <h3>Step 1: Open <code>mongosh</code></h3>
+      <pre>mongosh
+# Or if auth is already enabled:
+# mongosh -u admin -p --authenticationDatabase admin</pre>
+
+      <h3>Step 2: Switch to <code>userpool</code> and Run <code>db.createUser(...)</code></h3>
+      <pre>// 1. Switch into "userpool" -> THIS sets authSource = "userpool"!
+use userpool
+
+// 2. Create user "sathiya" here, granting readWrite permission on "mylist"
+db.createUser({
+  user: "sathiya",
+  pwd: "sathiya123",
+  roles: [
+    { role: "readWrite", db: "mylist" }
+  ]
+})</pre>
+
+      <h3>Step 3: Test Login &amp; Set <code>.env</code></h3>
+      <pre># Test in terminal:
+mongosh "mongodb://sathiya:sathiya123@localhost:27017/mylist?authSource=userpool"
+
+# Add to nodejsAdv/.env:
+DB_NAME=mylist
+DB_USER=sathiya
+DB_USER_PWD=sathiya123
+DB_AUTH_SOURCE=userpool</pre>
+
+      <p style="color: var(--muted); font-size: 0.93rem;">
+        <em>Separate standalone guide for this lab is also saved at <code>docs/mongodb-custom-user-sathiya-guide.html</code>.</em>
+      </p>
+    </section>
+
+    <footer>
+      Standalone HTML documentation created for the <code>nodejsAdv</code> project &mdash; covers MongoDB <code>authSource</code>, credentials vs. app DB, and <code>db.createUser()</code> in <code>mongosh</code> vs. Docker.
+    </footer>
+  </div>
+</body>
+</html>

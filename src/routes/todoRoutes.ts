@@ -12,9 +12,10 @@ import { ROLES } from "../models/RoleModel.ts"
 import authorization from "../auth/authorization.ts"
 
 const router: Router = express.Router()
+console.log("------")
 
 router.use(apiKeyAuth)
-router.use(permissionVaidation(Permission.CREATE))
+router.use(permissionVaidation(Permission.GENERAL))
 router.use(authentication)
 
 /**

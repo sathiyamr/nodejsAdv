@@ -1,0 +1,25 @@
+# Dependencies & build output (installed/compiled cleanly inside container)
+node_modules
+dist
+
+# Environment secrets (passed at runtime via docker-compose, never baked into images)
+.env
+.env.*
+!.env.example
+
+# Local runtime/generated folders
+logs
+uploads
+backups
+
+# Documentation, editor & VCS files
+.git
+.gitignore
+.vscode
+docs
+*.md
+
+# Docker config files themselves
+Dockerfile*
+docker-compose*.yml
+.dockerignore

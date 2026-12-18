@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Exact Diff: docker-compose.yml (Dev) vs. docker-compose.prod.yml (Prod)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #162032;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --green: #4ade80;
+      --green-soft: rgba(74, 222, 128, 0.12);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.12);
+      --red: #f87171;
+      --red-soft: rgba(248, 113, 113, 0.12);
+      --code-bg: #0b1120;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.68;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 40px 24px 72px;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 24px;
+      margin-bottom: 30px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 2rem;
+      line-height: 1.25;
+      color: #f8fafc;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 1.02rem;
+    }
+
+    section {
+      margin-bottom: 42px;
+    }
+
+    .section-header {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 13px 18px;
+      margin-bottom: 18px;
+    }
+
+    .section-header h2 {
+      margin: 0;
+      font-size: 1.25rem;
+      color: #f8fafc;
+    }
+
+    h3 {
+      margin-top: 22px;
+      margin-bottom: 8px;
+      font-size: 1.06rem;
+      color: #f1f5f9;
+    }
+
+    p {
+      margin: 0 0 14px;
+    }
+
+    ul {
+      margin: 0 0 16px;
+      padding-left: 22px;
+    }
+
+    li {
+      margin-bottom: 6px;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--code-bg);
+      color: #e0f2fe;
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid #1e293b;
+    }
+
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.86rem;
+      line-height: 1.55;
+      color: #e2e8f0;
+      margin: 8px 0 18px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 16px;
+      margin: 12px 0 22px;
+    }
+
+    .label-dev {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .label-prod {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--green);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .diagram-box {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin: 18px 0 22px;
+    }
+
+    .diagram-caption {
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 10px;
+      margin-bottom: 0;
+    }
+
+    .diagram-box svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0 22px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      font-size: 0.94rem;
+    }
+
+    th {
+      background: var(--surface-alt);
+      color: #f8fafc;
+      font-weight: 600;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .callout {
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin: 18px 0;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .callout.success {
+      background: var(--green-soft);
+      border-color: rgba(74, 222, 128, 0.35);
+    }
+
+    .callout-title {
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: block;
+      color: var(--green);
+    }
+
+    footer {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="badge">nodejsAdv &bull; Compose File Diff Reference</span>
+      <h1><code>docker-compose.yml</code> vs. <code>docker-compose.prod.yml</code></h1>
+      <p class="subtitle">
+        Line-by-line comparison showing only what differs between your Dev and Prod Compose files &mdash; and why each line changed.
+      </p>
+    </header>
+
+    <!-- VISUAL OVERVIEW -->
+    <section>
+      <div class="section-header">
+        <h2>1. Visual Diff at a Glance</h2>
+      </div>
+
+      <div class="diagram-box">
+        <svg viewBox="0 0 920 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Visual comparison of ports, mounts, and volumes in docker-compose.yml vs docker-compose.prod.yml">
+          <!-- Dev Compose -->
+          <rect x="20" y="18" width="425" height="264" rx="14" fill="#162032" stroke="#38bdf8" stroke-width="2" />
+          <text x="232" y="46" text-anchor="middle" fill="#38bdf8" font-size="14" font-weight="700">docker-compose.yml (DEV)</text>
+
+          <rect x="42" y="66" width="380" height="72" rx="10" fill="#1e293b" stroke="#38bdf8" />
+          <text x="232" y="90" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="700">api (nodejs-api) &bull; Dockerfile.dev</text>
+          <text x="232" y="109" text-anchor="middle" fill="#38bdf8" font-size="11.5">Ports: 8080 + 9229 &bull; NODE_ENV=development</text>
+          <text x="232" y="127" text-anchor="middle" fill="#fbbf24" font-size="11.5">Volumes: .:/app + /app/node_modules &bull; cmd: pnpm dev</text>
+
+          <rect x="42" y="150" width="184" height="58" rx="10" fill="#1e293b" stroke="#fbbf24" />
+          <text x="134" y="174" text-anchor="middle" fill="#fbbf24" font-size="12" font-weight="700">redis-stack</text>
+          <text x="134" y="194" text-anchor="middle" fill="#e2e8f0" font-size="11">Ports: 6379, 8001</text>
+
+          <rect x="238" y="150" width="184" height="58" rx="10" fill="#1e293b" stroke="#c084fc" />
+          <text x="330" y="174" text-anchor="middle" fill="#c084fc" font-size="12" font-weight="700">mongodb</text>
+          <text x="330" y="194" text-anchor="middle" fill="#e2e8f0" font-size="11">Port: 27017</text>
+
+          <rect x="42" y="220" width="380" height="44" rx="8" fill="#0b1120" stroke="#334155" />
+          <text x="232" y="246" text-anchor="middle" fill="#94a3b8" font-size="11.5">Top-level volumes: redis_data, mongo_data (2)</text>
+
+          <!-- Prod Compose -->
+          <rect x="475" y="18" width="425" height="264" rx="14" fill="#162032" stroke="#4ade80" stroke-width="2" />
+          <text x="687" y="46" text-anchor="middle" fill="#4ade80" font-size="14" font-weight="700">docker-compose.prod.yml (PROD)</text>
+
+          <rect x="498" y="66" width="380" height="72" rx="10" fill="#1e293b" stroke="#4ade80" />
+          <text x="688" y="90" text-anchor="middle" fill="#f8fafc" font-size="12.5" font-weight="700">api (nodejs-api-prod) &bull; Dockerfile</text>
+          <text x="688" y="109" text-anchor="middle" fill="#4ade80" font-size="11.5">Ports: ONLY 8080 &bull; NODE_ENV=production</text>
+          <text x="688" y="127" text-anchor="middle" fill="#86efac" font-size="11.5">Volumes: uploads_prod_data + logs_prod_data (NO .:/app)</text>
+
+          <rect x="498" y="150" width="184" height="58" rx="10" fill="#1e293b" stroke="#fbbf24" />
+          <text x="590" y="174" text-anchor="middle" fill="#fbbf24" font-size="12" font-weight="700">redis-stack-prod</text>
+          <text x="590" y="194" text-anchor="middle" fill="#4ade80" font-size="11">NO public ports!</text>
+
+          <rect x="694" y="150" width="184" height="58" rx="10" fill="#1e293b" stroke="#c084fc" />
+          <text x="786" y="174" text-anchor="middle" fill="#c084fc" font-size="12" font-weight="700">mongodb-prod</text>
+          <text x="786" y="194" text-anchor="middle" fill="#4ade80" font-size="11">NO public ports!</text>
+
+          <rect x="498" y="220" width="380" height="44" rx="8" fill="#0b1120" stroke="#334155" />
+          <text x="688" y="246" text-anchor="middle" fill="#86efac" font-size="11.5">Volumes: redis_prod, mongo_prod, uploads_prod, logs_prod (4)</text>
+        </svg>
+        <p class="diagram-caption">Figure 1: Side-by-side summary of every difference between <code>docker-compose.yml</code> and <code>docker-compose.prod.yml</code>.</p>
+      </div>
+    </section>
+
+    <!-- SUMMARY DIFF TABLE -->
+    <section>
+      <div class="section-header">
+        <h2>2. Complete Difference Table</h2>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Setting in Compose</th>
+            <th>Dev (<code>docker-compose.yml</code>)</th>
+            <th>Prod (<code>docker-compose.prod.yml</code>)</th>
+            <th>Why Changed?</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>api.build.dockerfile</code></td>
+            <td><code>Dockerfile.dev</code></td>
+            <td><code>Dockerfile</code></td>
+            <td>Dev runs TypeScript live watcher; Prod uses multi-stage compiled JS.</td>
+          </tr>
+          <tr>
+            <td><code>container_name</code> (all 3)</td>
+            <td><code>nodejs-api</code>, <code>redis-stack</code>, <code>mongodb</code></td>
+            <td><code>nodejs-api-prod</code>, <code>redis-stack-prod</code>, <code>mongodb-prod</code></td>
+            <td>Prevents container name collisions if Dev &amp; Prod containers ever coexist.</td>
+          </tr>
+          <tr>
+            <td><code>api.ports</code></td>
+            <td><code>8080</code> + <code>9229</code></td>
+            <td><code>8080</code> only</td>
+            <td>Node inspector debug port (<code>9229</code>) must not be exposed in Prod.</td>
+          </tr>
+          <tr>
+            <td><code>api.environment.NODE_ENV</code></td>
+            <td><code>development</code></td>
+            <td><code>production</code></td>
+            <td>Enables production logger JSON formatting &amp; production Redis validation.</td>
+          </tr>
+          <tr>
+            <td><code>api.volumes</code></td>
+            <td><code>.:/app</code><br /><code>/app/node_modules</code></td>
+            <td><code>uploads_prod_data:/app/uploads</code><br /><code>logs_prod_data:/app/logs</code></td>
+            <td>Prod runs code baked inside image (no host code mount), keeping only persistent uploads &amp; logs.</td>
+          </tr>
+          <tr>
+            <td><code>api.command</code></td>
+            <td><code>command: pnpm dev</code></td>
+            <td><em>(omitted &mdash; uses Dockerfile <code>CMD ["node", "dist/server.js"]</code>)</em></td>
+            <td>Prod runs compiled JS directly instead of <code>tsc --watch</code> + <code>nodemon</code>.</td>
+          </tr>
+          <tr>
+            <td><code>redis.ports</code></td>
+            <td><code>"6379:6379"</code><br /><code>"8001:8001"</code></td>
+            <td><em>(removed &mdash; private only)</em></td>
+            <td>In Prod, only <code>api</code> talks to <code>redis:6379</code> over the Docker network.</td>
+          </tr>
+          <tr>
+            <td><code>mongo.ports</code></td>
+            <td><code>"27017:27017"</code></td>
+            <td><em>(removed &mdash; private only)</em></td>
+            <td>In Prod, MongoDB stays private inside the Docker network (<code>mongo:27017</code>).</td>
+          </tr>
+          <tr>
+            <td>Top-level <code>volumes:</code></td>
+            <td><code>redis_data</code>, <code>mongo_data</code></td>
+            <td><code>redis_prod_data</code>, <code>mongo_prod_data</code>, <code>uploads_prod_data</code>, <code>logs_prod_data</code></td>
+            <td>Keeps Prod test database &amp; files completely separate from Dev data.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- SERVICE BY SERVICE YAML DIFF -->
+    <section>
+      <div class="section-header">
+        <h2>3. Section-by-Section YAML Comparison</h2>
+      </div>
+
+      <h3>A. <code>api</code> Service</h3>
+      <div class="grid-2">
+        <div>
+          <span class="label-dev">docker-compose.yml (Dev)</span>
+          <pre>  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: nodejs-api
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8080}:${PORT:-8080}"
+      - "9229:9229"
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: development
+      REDIS_HOST: redis
+      DB_HOST: mongo
+    volumes:
+      - .:/app
+      - /app/node_modules
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: pnpm dev</pre>
+        </div>
+        <div>
+          <span class="label-prod">docker-compose.prod.yml (Prod)</span>
+          <pre>  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: nodejs-api-prod
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8080}:${PORT:-8080}"
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      REDIS_HOST: redis
+      DB_HOST: mongo
+    volumes:
+      - uploads_prod_data:/app/uploads
+      - logs_prod_data:/app/logs
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy</pre>
+        </div>
+      </div>
+
+      <h3>B. <code>redis</code> &amp; <code>mongo</code> Services (Ports Removed + Prod Volumes)</h3>
+      <div class="grid-2">
+        <div>
+          <span class="label-dev">docker-compose.yml (Dev)</span>
+          <pre>  redis:
+    ...
+    container_name: redis-stack
+    ports:
+      - "6379:6379"
+      - "8001:8001"
+    volumes:
+      - redis_data:/data
+
+  mongo:
+    ...
+    container_name: mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db</pre>
+        </div>
+        <div>
+          <span class="label-prod">docker-compose.prod.yml (Prod)</span>
+          <pre>  redis:
+    ...
+    container_name: redis-stack-prod
+    # No ports: exposed to host
+    volumes:
+      - redis_prod_data:/data
+
+  mongo:
+    ...
+    container_name: mongodb-prod
+    # No ports: exposed to host
+    volumes:
+      - mongo_prod_data:/data/db</pre>
+        </div>
+      </div>
+
+      <h3>C. Top-Level <code>volumes:</code> Block</h3>
+      <div class="grid-2">
+        <div>
+          <span class="label-dev">docker-compose.yml (Dev)</span>
+          <pre>volumes:
+  redis_data:
+  mongo_data:</pre>
+        </div>
+        <div>
+          <span class="label-prod">docker-compose.prod.yml (Prod)</span>
+          <pre>volumes:
+  redis_prod_data:
+  mongo_prod_data:
+  uploads_prod_data:
+  logs_prod_data:</pre>
+        </div>
+      </div>
+
+      <div class="callout success">
+        <span class="callout-title">4. What Stays 100% Identical in Both Files</span>
+        <ul style="margin-bottom: 0;">
+          <li>Both define the same 3 service names (<code>api</code>, <code>redis</code>, <code>mongo</code>) on the default Docker network.</li>
+          <li>Both override <code>REDIS_HOST: redis</code> and <code>DB_HOST: mongo</code> while reading secrets from <code>.env</code>.</li>
+          <li>Both use <code>restart: unless-stopped</code> on all 3 services.</li>
+          <li>Both use the exact same <code>healthcheck</code> on <code>redis</code> and <code>mongo</code> with <code>condition: service_healthy</code>.</li>
+        </ul>
+      </div>
+    </section>
+
+    <footer>
+      Standalone HTML documentation created for the <code>nodejsAdv</code> project &mdash; compares <code>docker-compose.yml</code> vs. <code>docker-compose.prod.yml</code>.
+    </footer>
+  </div>
+</body>
+</html>

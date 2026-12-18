@@ -7,6 +7,7 @@ import { ForbiddenError } from "../core/CustomErrorHandler.ts"
 export const permissionVaidation = (shouldHasPermission: Permission): RequestHandler => {
   return asyncHandler(async (req: ApiKeyRequest, _res: Response, next: NextFunction) => {
     const permissionList = req.apiKey?.permission
+    console.log(permissionList, "------")
     if (!permissionList) {
       throw new ForbiddenError("Permission is not defined")
     }

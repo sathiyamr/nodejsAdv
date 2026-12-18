@@ -7,9 +7,11 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "dev": "concurrently -k \"tsc --watch\" \"nodemon --inspect=9229 dist/server.js\"",
+    "dev:docker": "nodemon -L -w src -e ts,json --exec \"tsc && node --inspect=0.0.0.0:9229 dist/server.js\"",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:seed": "tsc && node dist/database/seedApiKey.js",
+    "db:seed:roles": "tsc && node dist/database/seedRoles.js",
     "test": "vitest --run"
   },
   "keywords": [],

@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Docker, Port Mapping &amp; Docker Networking — Complete Q&amp;A Guide</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #162032;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --green: #4ade80;
+      --green-soft: rgba(74, 222, 128, 0.12);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.12);
+      --purple: #c084fc;
+      --purple-soft: rgba(192, 132, 252, 0.12);
+      --red: #f87171;
+      --red-soft: rgba(248, 113, 113, 0.12);
+      --code-bg: #0b1120;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.68;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 40px 24px 72px;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 24px;
+      margin-bottom: 28px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 2rem;
+      line-height: 1.25;
+      color: #f8fafc;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 1.02rem;
+    }
+
+    .toc {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 22px;
+      margin-bottom: 34px;
+    }
+
+    .toc-title {
+      font-weight: 700;
+      color: #f8fafc;
+      margin-bottom: 10px;
+      font-size: 0.96rem;
+    }
+
+    .toc ol {
+      margin: 0;
+      padding-left: 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 6px 24px;
+    }
+
+    .toc a {
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.93rem;
+    }
+
+    .toc a:hover {
+      text-decoration: underline;
+    }
+
+    section {
+      margin-bottom: 44px;
+    }
+
+    .qa-header {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 18px;
+    }
+
+    .q-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--amber);
+      margin-bottom: 4px;
+    }
+
+    .qa-header h2 {
+      margin: 0;
+      font-size: 1.28rem;
+      color: #f8fafc;
+      line-height: 1.35;
+    }
+
+    h3 {
+      margin-top: 22px;
+      margin-bottom: 8px;
+      font-size: 1.08rem;
+      color: #f1f5f9;
+    }
+
+    p {
+      margin: 0 0 14px;
+    }
+
+    ul, ol {
+      margin: 0 0 16px;
+      padding-left: 22px;
+    }
+
+    li {
+      margin-bottom: 7px;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--code-bg);
+      color: #e0f2fe;
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid #1e293b;
+    }
+
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88rem;
+      line-height: 1.55;
+      color: #e2e8f0;
+      margin: 14px 0 20px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+      margin: 16px 0 22px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .card-badge {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .b-blue { background: var(--accent-soft); color: var(--accent); }
+    .b-green { background: var(--green-soft); color: var(--green); }
+    .b-amber { background: var(--amber-soft); color: var(--amber); }
+    .b-purple { background: var(--purple-soft); color: var(--purple); }
+    .b-red { background: var(--red-soft); color: var(--red); }
+
+    .diagram-box {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin: 18px 0 22px;
+    }
+
+    .diagram-caption {
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 10px;
+      margin-bottom: 0;
+    }
+
+    .diagram-box svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0 22px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      font-size: 0.94rem;
+    }
+
+    th {
+      background: var(--surface-alt);
+      color: #f8fafc;
+      font-weight: 600;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .callout {
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin: 18px 0;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .callout.info {
+      background: var(--accent-soft);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .callout.success {
+      background: var(--green-soft);
+      border-color: rgba(74, 222, 128, 0.35);
+    }
+
+    .callout.warn {
+      background: var(--amber-soft);
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+
+    .callout.danger {
+      background: var(--red-soft);
+      border-color: rgba(248, 113, 113, 0.35);
+    }
+
+    .callout-title {
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .callout.info .callout-title { color: var(--accent); }
+    .callout.success .callout-title { color: var(--green); }
+    .callout.warn .callout-title { color: var(--amber); }
+    .callout.danger .callout-title { color: var(--red); }
+
+    footer {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="badge">nodejsAdv &bull; Docker Architecture &amp; Q&amp;A Guide</span>
+      <h1>Docker Compose, Port Mapping &amp; Docker Networks</h1>
+      <p class="subtitle">
+        A visual, beginner-friendly breakdown of every question we covered &mdash; from images and <code>docker-compose.yml</code> blueprints to port mapping, service-name DNS, VPC analogies, and real-world industry usage.
+      </p>
+    </header>
+
+    <nav class="toc">
+      <div class="toc-title">Questions Covered in This Guide</div>
+      <ol>
+        <li><a href="#q1">Image vs. Container vs. <code>docker-compose.yml</code>: Which is the blueprint?</a></li>
+        <li><a href="#q2">How does Port Mapping (<code>6379:6379</code>, <code>8080:8000</code>) work?</a></li>
+        <li><a href="#q3">Why not put Node.js + Redis + MongoDB in one single container?</a></li>
+        <li><a href="#q4">What is a Docker Network? Why can't port mapping connect containers? Is it like a VPC?</a></li>
+        <li><a href="#q5">What is "Service Name" and "Service-Name DNS (No IP Juggling)"?</a></li>
+        <li><a href="#q6">Why does Node.js use <code>localhost:6379</code> on Windows vs. <code>redis:6379</code> in Docker?</a></li>
+        <li><a href="#q7">Is Docker Network actually used in modern apps and organizations?</a></li>
+      </ol>
+    </nav>
+
+    <!-- Q1 -->
+    <section id="q1">
+      <div class="qa-header">
+        <span class="q-tag">Question 1</span>
+        <h2>Is the image inside <code>docker-compose.yml</code> the blueprint, or is the whole <code>docker-compose.yml</code> file the blueprint?</h2>
+      </div>
+
+      <p>
+        <strong>Both are blueprints — just at two different levels.</strong> Instead of typing a long <code>docker run ...</code> command with flags every time, <code>docker-compose.yml</code> saves the complete launch recipe in one repeatable file.
+      </p>
+
+      <div class="grid-2">
+        <div class="card">
+          <span class="card-badge b-blue">Level 1 &bull; Software Blueprint</span>
+          <h3 style="margin-top: 0;">Docker Image (<code>redis/redis-stack:latest</code>)</h3>
+          <p style="margin-bottom: 0;">
+            The <strong>frozen blueprint for what is inside the container</strong>: the Linux OS files, Redis server binary, and RedisInsight web dashboard. Like an installer package or class definition.
+          </p>
+        </div>
+        <div class="card">
+          <span class="card-badge b-purple">Level 2 &bull; Environment Blueprint</span>
+          <h3 style="margin-top: 0;"><code>docker-compose.yml</code></h3>
+          <p style="margin-bottom: 0;">
+            The <strong>blueprint for how to launch, configure, and wire containers</strong>: which image to pull, what container name to assign, which ports to open, what <code>.env</code> password to inject, and where to store persistent data.
+          </p>
+        </div>
+      </div>
+
+      <!-- SVG 1: Two Blueprints -> Running Container -->
+      <div class="diagram-box">
+        <svg viewBox="0 0 920 280" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Two levels of blueprints: Docker Image and docker-compose.yml creating a running container">
+          <defs>
+            <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L9,3 z" fill="#38bdf8" />
+            </marker>
+            <marker id="arrowPurple" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L9,3 z" fill="#c084fc" />
+            </marker>
+            <marker id="arrowGreen" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L9,3 z" fill="#4ade80" />
+            </marker>
+          </defs>
+
+          <!-- Box 1: Docker Image -->
+          <rect x="20" y="25" width="240" height="105" rx="12" fill="#162032" stroke="#38bdf8" stroke-width="2" />
+          <text x="140" y="52" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="700">1. DOCKER IMAGE (Blueprint A)</text>
+          <text x="140" y="75" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="700">redis/redis-stack:latest</text>
+          <text x="140" y="97" text-anchor="middle" fill="#94a3b8" font-size="12">OS + Redis Server + RedisInsight</text>
+          <text x="140" y="115" text-anchor="middle" fill="#94a3b8" font-size="11">(Read-only software template)</text>
+
+          <!-- Box 2: docker-compose.yml -->
+          <rect x="20" y="152" width="240" height="105" rx="12" fill="#162032" stroke="#c084fc" stroke-width="2" />
+          <text x="140" y="179" text-anchor="middle" fill="#c084fc" font-size="13" font-weight="700">2. COMPOSE FILE (Blueprint B)</text>
+          <text x="140" y="201" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="700">docker-compose.yml</text>
+          <text x="140" y="223" text-anchor="middle" fill="#94a3b8" font-size="12">Ports, .env password, restart,</text>
+          <text x="140" y="241" text-anchor="middle" fill="#94a3b8" font-size="12">volume name, network wiring</text>
+
+          <!-- Engine Pill -->
+          <rect x="330" y="102" width="170" height="72" rx="12" fill="#1e293b" stroke="#fbbf24" stroke-width="2" />
+          <text x="415" y="131" text-anchor="middle" fill="#fbbf24" font-size="13" font-weight="700">docker compose up -d</text>
+          <text x="415" y="154" text-anchor="middle" fill="#e2e8f0" font-size="12">Reads both &amp; launches</text>
+
+          <!-- Arrows to Engine -->
+          <line x1="260" y1="78" x2="324" y2="125" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arrowBlue)" />
+          <line x1="260" y1="205" x2="324" y2="150" stroke="#c084fc" stroke-width="2.5" marker-end="url(#arrowPurple)" />
+
+          <!-- Arrow to Container -->
+          <line x1="500" y1="138" x2="558" y2="138" stroke="#4ade80" stroke-width="2.5" marker-end="url(#arrowGreen)" />
+
+          <!-- Running Container -->
+          <rect x="565" y="35" width="330" height="145" rx="12" fill="#162032" stroke="#4ade80" stroke-width="2" />
+          <text x="730" y="62" text-anchor="middle" fill="#4ade80" font-size="13" font-weight="700">RUNNING CONTAINER</text>
+          <text x="730" y="85" text-anchor="middle" fill="#f8fafc" font-size="15" font-weight="700">redis-stack</text>
+          <text x="730" y="109" text-anchor="middle" fill="#e2e8f0" font-size="12">Ports: 6379 (Redis) &amp; 8001 (UI)</text>
+          <text x="730" y="130" text-anchor="middle" fill="#e2e8f0" font-size="12">Auth: --requirepass from .env</text>
+          <text x="730" y="151" text-anchor="middle" fill="#94a3b8" font-size="12">Restart: unless-stopped</text>
+
+          <!-- Volume box -->
+          <rect x="615" y="205" width="230" height="55" rx="10" fill="#1e293b" stroke="#fbbf24" stroke-width="1.8" stroke-dasharray="6,4" />
+          <text x="730" y="229" text-anchor="middle" fill="#fbbf24" font-size="13" font-weight="700">Volume: redis_data (/data)</text>
+          <text x="730" y="247" text-anchor="middle" fill="#94a3b8" font-size="11">Data survives container delete/recreate</text>
+          <line x1="730" y1="180" x2="730" y2="201" stroke="#fbbf24" stroke-width="2" />
+        </svg>
+        <p class="diagram-caption">Figure 1: Docker Image (what runs inside) + <code>docker-compose.yml</code> (how it is configured) combine to create the live container and persistent volume.</p>
+      </div>
+
+      <h3>Line-by-Line Breakdown of Your Actual <code>docker-compose.yml</code></h3>
+      <pre>services:
+  redis:                                   # Service name (also becomes DNS name inside Docker!)
+    image: redis/redis-stack:latest        # Image blueprint (downloaded automatically if missing)
+    container_name: redis-stack            # Friendly name shown in `docker ps`
+    restart: unless-stopped                # Auto-restarts on crash/PC reboot unless manually stopped
+    ports:
+      - "6379:6379"                        # Host 6379 -> Container 6379 (Redis server)
+      - "8001:8001"                        # Host 8001 -> Container 8001 (RedisInsight web UI)
+    environment:
+      REDIS_ARGS: "--requirepass ${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env}"
+    volumes:
+      - redis_data:/data                   # Saves Redis files outside the container so data isn't lost
+
+volumes:
+  redis_data:                              # Declares the named persistent volume managed by Docker</pre>
+    </section>
+
+    <!-- Q2 -->
+    <section id="q2">
+      <div class="qa-header">
+        <span class="q-tag">Question 2</span>
+        <h2>In simple words, how does port mapping work (<code>"6379:6379"</code>, <code>"8001:8001"</code>, <code>"8080:8000"</code>)?</h2>
+      </div>
+
+      <p>
+        Think of a Docker container like a <strong>separate mini-computer</strong> running inside your Windows laptop. By default, all doors on that mini-computer are shut, so nothing on your PC can talk to what is running inside it.
+      </p>
+
+      <p>Port mapping opens specific doorways using the format:</p>
+      <pre>"HOST_PORT : CONTAINER_PORT"
+ (Your PC)   (Inside Container)</pre>
+
+      <!-- SVG 2: Port Mapping -->
+      <div class="diagram-box">
+        <svg viewBox="0 0 920 310" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Port mapping diagram from Windows host to Docker container">
+          <defs>
+            <marker id="arrowCyan" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L9,3 z" fill="#38bdf8" />
+            </marker>
+            <marker id="arrowAmber" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L9,3 z" fill="#fbbf24" />
+            </marker>
+          </defs>
+
+          <!-- Left: Windows PC -->
+          <rect x="20" y="20" width="290" height="270" rx="14" fill="#162032" stroke="#334155" stroke-width="2" />
+          <text x="165" y="48" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="700">YOUR WINDOWS PC (Host)</text>
+
+          <rect x="42" y="72" width="246" height="62" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5" />
+          <text x="165" y="97" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="700">Node.js App (npm run dev)</text>
+          <text x="165" y="118" text-anchor="middle" fill="#e2e8f0" font-size="12">Connects to localhost:6379</text>
+
+          <rect x="42" y="148" width="246" height="62" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5" />
+          <text x="165" y="173" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="700">Chrome Browser</text>
+          <text x="165" y="194" text-anchor="middle" fill="#e2e8f0" font-size="12">Opens http://localhost:8001</text>
+
+          <rect x="42" y="224" width="246" height="50" rx="10" fill="#1e293b" stroke="#fbbf24" stroke-width="1.5" />
+          <text x="165" y="246" text-anchor="middle" fill="#fbbf24" font-size="12" font-weight="700">Example ("8080:8000")</text>
+          <text x="165" y="264" text-anchor="middle" fill="#e2e8f0" font-size="12">Postman hits localhost:8080</text>
+
+          <!-- Middle: Docker Wall / Port Mapper -->
+          <rect x="355" y="20" width="205" height="270" rx="14" fill="#0f172a" stroke="#fbbf24" stroke-width="2" stroke-dasharray="6,4" />
+          <text x="457" y="48" text-anchor="middle" fill="#fbbf24" font-size="13" font-weight="700">DOCKER PORT MAPPING</text>
+          <text x="457" y="66" text-anchor="middle" fill="#94a3b8" font-size="11">(Host Port &rarr; Container Port)</text>
+
+          <rect x="378" y="84" width="160" height="38" rx="8" fill="#1e293b" stroke="#38bdf8" />
+          <text x="458" y="108" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">"6379 : 6379"</text>
+
+          <rect x="378" y="160" width="160" height="38" rx="8" fill="#1e293b" stroke="#38bdf8" />
+          <text x="458" y="184" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">"8001 : 8001"</text>
+
+          <rect x="378" y="230" width="160" height="38" rx="8" fill="#1e293b" stroke="#fbbf24" />
+          <text x="458" y="254" text-anchor="middle" fill="#fbbf24" font-size="13" font-weight="700">"8080 : 8000"</text>
+
+          <!-- Right: Inside Containers -->
+          <rect x="605" y="20" width="295" height="270" rx="14" fill="#162032" stroke="#4ade80" stroke-width="2" />
+          <text x="752" y="48" text-anchor="middle" fill="#4ade80" font-size="14" font-weight="700">INSIDE DOCKER CONTAINER(S)</text>
+
+          <rect x="627" y="72" width="250" height="62" rx="10" fill="#1e293b" stroke="#4ade80" stroke-width="1.5" />
+          <text x="752" y="97" text-anchor="middle" fill="#4ade80" font-size="13" font-weight="700">Redis Server Process</text>
+          <text x="752" y="118" text-anchor="middle" fill="#e2e8f0" font-size="12">Listens on container port 6379</text>
+
+          <rect x="627" y="148" width="250" height="62" rx="10" fill="#1e293b" stroke="#4ade80" stroke-width="1.5" />
+          <text x="752" y="173" text-anchor="middle" fill="#4ade80" font-size="13" font-weight="700">RedisInsight Web UI</text>
+          <text x="752" y="194" text-anchor="middle" fill="#e2e8f0" font-size="12">Listens on container port 8001</text>
+
+          <rect x="627" y="224" width="250" height="50" rx="10" fill="#1e293b" stroke="#fbbf24" stroke-width="1.5" />
+          <text x="752" y="246" text-anchor="middle" fill="#fbbf24" font-size="12" font-weight="700">Sample API Container</text>
+          <text x="752" y="264" text-anchor="middle" fill="#e2e8f0" font-size="12">Listens on container port 8000</text>
+
+          <!-- Arrows -->
+          <line x1="288" y1="103" x2="372" y2="103" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrowCyan)" />
+          <line x1="538" y1="103" x2="621" y2="103" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrowCyan)" />
+
+          <line x1="288" y1="179" x2="372" y2="179" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrowCyan)" />
+          <line x1="538" y1="179" x2="621" y2="179" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrowCyan)" />
+
+          <line x1="288" y1="249" x2="372" y2="249" stroke="#fbbf24" stroke-width="2.2" marker-end="url(#arrowAmber)" />
+          <line x1="538" y1="249" x2="621" y2="249" stroke="#fbbf24" stroke-width="2.2" marker-end="url(#arrowAmber)" />
+        </svg>
+        <p class="diagram-caption">Figure 2: Port mapping bridges a port on your Windows PC (left) to the port where the app listens inside the container (right).</p>
+      </div>
+
+      <h3>Why are there two numbers if they are usually the same?</h3>
+      <p>
+        Because they don't <em>have</em> to match! Inside the container, Redis is configured to listen on <code>6379</code> (or an Express app listens on <code>8000</code>). If port <code>6379</code> on your Windows PC is already busy with another local Redis install, you can write <code>"6380:6379"</code> — then your Windows app connects to <code>localhost:6380</code>, and Docker still delivers it cleanly to port <code>6379</code> inside the container without changing Redis.
+      </p>
+    </section>
+
+    <!-- Q3 -->
+    <section id="q3">
+      <div class="qa-header">
+        <span class="q-tag">Question 3</span>
+        <h2>Wait &mdash; if I have one Docker image containing Node.js, Redis, and MongoDB together, won't everything already be inside one container? Why do we need a Docker Network?</h2>
+      </div>
+
+      <p>
+        That is a great question, and it goes straight to the heart of Docker design: <strong>in real-world projects, you do NOT bundle Node.js + Redis + MongoDB into a single container.</strong>
+      </p>
+
+      <p>Docker's core rule is <strong>1 container = 1 service / 1 responsibility</strong>.</p>
+
+      <!-- SVG 3: Monolith Container vs Multi-Container -->
+      <div class="diagram-box">
+        <svg viewBox="0 0 920 270" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Comparison between packing everything into 1 container vs separating into 3 containers">
+          <!-- Left: Anti-pattern -->
+          <rect x="20" y="18" width="410" height="234" rx="14" fill="#162032" stroke="#f87171" stroke-width="2" />
+          <text x="225" y="46" text-anchor="middle" fill="#f87171" font-size="14" font-weight="700">AVOID: 1 Giant Container With Everything</text>
+          <rect x="45" y="65" width="360" height="115" rx="10" fill="#1e293b" stroke="#475569" />
+          <rect x="65" y="84" width="95" height="75" rx="8" fill="#0f172a" stroke="#94a3b8" />
+          <text x="112" y="125" text-anchor="middle" fill="#e2e8f0" font-size="13" font-weight="700">Node.js</text>
+          <rect x="177" y="84" width="95" height="75" rx="8" fill="#0f172a" stroke="#94a3b8" />
+          <text x="225" y="125" text-anchor="middle" fill="#e2e8f0" font-size="13" font-weight="700">Redis</text>
+          <rect x="289" y="84" width="95" height="75" rx="8" fill="#0f172a" stroke="#94a3b8" />
+          <text x="336" y="125" text-anchor="middle" fill="#e2e8f0" font-size="13" font-weight="700">MongoDB</text>
+          <text x="225" y="205" text-anchor="middle" fill="#fca5a5" font-size="12">Restarting Node.js restarts Mongo &amp; Redis too.</text>
+          <text x="225" y="226" text-anchor="middle" fill="#fca5a5" font-size="12">Cannot scale API without duplicating DBs!</text>
+
+          <!-- Right: Best Practice -->
+          <rect x="470" y="18" width="430" height="234" rx="14" fill="#162032" stroke="#4ade80" stroke-width="2" />
+          <text x="685" y="46" text-anchor="middle" fill="#4ade80" font-size="14" font-weight="700">STANDARD PRACTICE: 1 Container Per Service</text>
+
+          <rect x="492" y="72" width="118" height="105" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="1.8" />
+          <text x="551" y="102" text-anchor="middle" fill="#38bdf8" font-size="12" font-weight="700">Container 1</text>
+          <text x="551" y="126" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="700">Node.js</text>
+          <text x="551" y="148" text-anchor="middle" fill="#94a3b8" font-size="11">service: api</text>
+
+          <rect x="626" y="72" width="118" height="105" rx="10" fill="#1e293b" stroke="#fbbf24" stroke-width="1.8" />
+          <text x="685" y="102" text-anchor="middle" fill="#fbbf24" font-size="12" font-weight="700">Container 2</text>
+          <text x="685" y="126" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="700">Redis</text>
+          <text x="685" y="148" text-anchor="middle" fill="#94a3b8" font-size="11">service: redis</text>
+
+          <rect x="760" y="72" width="118" height="105" rx="10" fill="#1e293b" stroke="#c084fc" stroke-width="1.8" />
+          <text x="819" y="102" text-anchor="middle" fill="#c084fc" font-size="12" font-weight="700">Container 3</text>
+          <text x="819" y="126" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="700">MongoDB</text>
+          <text x="819" y="148" text-anchor="middle" fill="#94a3b8" font-size="11">service: mongo</text>
+
+          <text x="685" y="205" text-anchor="middle" fill="#86efac" font-size="12">Scale Node.js (x5) while keeping 1 Redis &amp; 1 Mongo.</text>
+          <text x="685" y="226" text-anchor="middle" fill="#86efac" font-size="12">Upgrade/restart API without touching databases!</text>
+        </svg>
+        <p class="diagram-caption">Figure 3: Separating services into independent containers enables scaling, independent restarts, and official maintained images.</p>
+      </div>
+
+      <ul>
+        <li><strong>Independent scaling:</strong> Under heavy API traffic, you run 5 copies of the Node.js container sharing <strong>1</strong> Redis and <strong>1</strong> MongoDB &mdash; not 5 duplicate databases.</li>
+        <li><strong>Independent restarts:</strong> Deploying a Node.js bugfix restarts only the Node.js container; Redis cache and MongoDB stay up.</li>
+        <li><strong>Official images:</strong> You use official <code>node</code>, <code>redis/redis-stack</code>, and <code>mongo</code> images instead of building and maintaining a giant custom Linux machine.</li>
+        <li><strong>Failure isolation:</strong> If Node.js crashes or runs out of memory, MongoDB does not crash with it.</li>
+      </ul>
+      <p>
+        Because Node.js, Redis, and MongoDB live in <strong>3 separate containers</strong>, they now need a way to talk across container boundaries &mdash; and <em>that</em> is why Docker Networks exist.
+      </p>
+    </section>
+
+    <!-- Q4 -->
+    <section id="q4">
+      <div class="qa-header">
+        <span class="q-tag">Question 4</span>
+        <h2>What is a Docker Network? Why can't port mapping (<code>8080:8000</code>) connect one container to another? And is it like a VPC?</h2>
+      </div>
+
+      <p>
+        <strong>Yes &mdash; your intuition about both points is right:</strong>
+      </p>
+      <ul>
+        <li><strong>Why port mapping isn't for container-to-container talk:</strong> Remember each container is its own mini-computer. Inside the Node.js container, <code>localhost</code> means <em>"inside the Node.js container itself"</em> &mdash; NOT your Windows PC and NOT the Redis container. Calling <code>localhost:6379</code> inside the Node.js container fails with <code>ECONNREFUSED</code>. Port mapping (<code>"8080:8000"</code>) is a doorway from the <strong>outside (your PC/browser)</strong> into a container, not a private wire between containers.</li>
+        <li><strong>Docker Network = a mini-VPC:</strong> Just like an <strong>AWS VPC</strong> gives your cloud servers and databases a private network isolated from the public internet, a <strong>Docker Network</strong> is a private virtual LAN inside your laptop/server for your containers.</li>
+      </ul>
+
+      <!-- SVG 4: Docker Network as Mini VPC -->
+      <div class="diagram-box">
+        <svg viewBox="0 0 920 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Docker Network acting like a private VPC connecting containers while keeping databases unexposed">
+          <defs>
+            <marker id="arrowGreen4" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L9,3 z" fill="#4ade80" />
+            </marker>
+            <marker id="arrowBlue4" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L9,3 z" fill="#38bdf8" />
+            </marker>
+          </defs>
+
+          <!-- Outside world -->
+          <rect x="20" y="105" width="175" height="120" rx="12" fill="#162032" stroke="#94a3b8" stroke-width="1.8" />
+          <text x="107" y="140" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">Browser / Client</text>
+          <text x="107" y="164" text-anchor="middle" fill="#94a3b8" font-size="12">(Outside Docker)</text>
+          <text x="107" y="192" text-anchor="middle" fill="#38bdf8" font-size="12">http://localhost:8080</text>
+
+          <!-- Private Docker Network (Mini VPC) -->
+          <rect x="255" y="20" width="645" height="290" rx="16" fill="#0f172a" stroke="#38bdf8" stroke-width="2.2" stroke-dasharray="8,5" />
+          <text x="577" y="48" text-anchor="middle" fill="#38bdf8" font-size="14" font-weight="700">DOCKER NETWORK (Private Virtual LAN / "Mini-VPC")</text>
+
+          <!-- Port doorway -->
+          <rect x="220" y="145" width="76" height="40" rx="8" fill="#1e293b" stroke="#fbbf24" stroke-width="2" />
+          <text x="258" y="170" text-anchor="middle" fill="#fbbf24" font-size="12" font-weight="700">8080:8000</text>
+          <line x1="195" y1="165" x2="216" y2="165" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrowBlue4)" />
+          <line x1="296" y1="165" x2="328" y2="165" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrowBlue4)" />
+
+          <!-- API Container -->
+          <rect x="334" y="102" width="185" height="126" rx="12" fill="#162032" stroke="#4ade80" stroke-width="2" />
+          <text x="426" y="132" text-anchor="middle" fill="#4ade80" font-size="12" font-weight="700">PUBLIC-FACING SERVICE</text>
+          <text x="426" y="156" text-anchor="middle" fill="#f8fafc" font-size="15" font-weight="700">api (Node.js)</text>
+          <text x="426" y="180" text-anchor="middle" fill="#94a3b8" font-size="12">Listens on port 8000</text>
+          <text x="426" y="202" text-anchor="middle" fill="#94a3b8" font-size="11">Only container with open port</text>
+
+          <!-- Redis Container -->
+          <rect x="645" y="72" width="225" height="92" rx="12" fill="#162032" stroke="#fbbf24" stroke-width="2" />
+          <text x="757" y="99" text-anchor="middle" fill="#fbbf24" font-size="12" font-weight="700">PRIVATE SERVICE</text>
+          <text x="757" y="122" text-anchor="middle" fill="#f8fafc" font-size="15" font-weight="700">redis</text>
+          <text x="757" y="144" text-anchor="middle" fill="#94a3b8" font-size="11">No public ports needed in prod!</text>
+
+          <!-- Mongo Container -->
+          <rect x="645" y="186" width="225" height="92" rx="12" fill="#162032" stroke="#c084fc" stroke-width="2" />
+          <text x="757" y="213" text-anchor="middle" fill="#c084fc" font-size="12" font-weight="700">PRIVATE SERVICE</text>
+          <text x="757" y="236" text-anchor="middle" fill="#f8fafc" font-size="15" font-weight="700">mongo</text>
+          <text x="757" y="258" text-anchor="middle" fill="#94a3b8" font-size="11">No public ports needed in prod!</text>
+
+          <!-- Internal Network Arrows -->
+          <line x1="519" y1="145" x2="639" y2="118" stroke="#4ade80" stroke-width="2.2" marker-end="url(#arrowGreen4)" />
+          <text x="580" y="114" text-anchor="middle" fill="#4ade80" font-size="11" font-weight="700">redis:6379</text>
+
+          <line x1="519" y1="185" x2="639" y2="232" stroke="#4ade80" stroke-width="2.2" marker-end="url(#arrowGreen4)" />
+          <text x="578" y="228" text-anchor="middle" fill="#4ade80" font-size="11" font-weight="700">mongo:27017</text>
+        </svg>
+        <p class="diagram-caption">Figure 4: Only the <code>api</code> container needs a public door (<code>8080:8000</code>). Inside the Docker Network, <code>api</code> talks directly to <code>redis:6379</code> and <code>mongo:27017</code> securely.</p>
+      </div>
+
+      <div class="callout info">
+        <span class="callout-title">Security Bonus of Docker Networks</span>
+        <p style="margin-bottom: 0;">
+          In production, you often don't expose <code>6379</code> (Redis) or <code>27017</code> (MongoDB) to your PC or the internet at all! Your <code>api</code> container can still reach them over the Docker network, while hackers outside cannot reach your database ports directly.
+        </p>
+      </div>
+    </section>
+
+    <!-- Q5 -->
+    <section id="q5">
+      <div class="qa-header">
+        <span class="q-tag">Question 5</span>
+        <h2>What is the "Service Name" you referred to, and what does "Service-Name DNS (no IP juggling)" mean?</h2>
+      </div>
+
+      <h3>Part A: Where does the "service name" come from?</h3>
+      <p>
+        Look directly at the keys indented under <code>services:</code> in your <code>docker-compose.yml</code>:
+      </p>
+      <pre>services:
+  redis:          # &lt;-- "redis" IS the service name in your file right now!
+    image: redis/redis-stack:latest
+    container_name: redis-stack</pre>
+      <p>
+        Right now you have one service named <code>redis</code>. If you later run Node.js, Redis, and MongoDB together in the same file, you would have three service names (<code>api</code>, <code>redis</code>, <code>mongo</code>) &mdash; and each key under <code>services:</code> automatically becomes that container's <strong>network hostname</strong> inside Docker.
+      </p>
+
+      <div class="callout info">
+        <span class="callout-title">Quick Check: If I write <code>xyz</code> under <code>services:</code>, is <code>xyz</code> the service name?</span>
+        <p>
+          <strong>Yes, 100%!</strong> Whatever key name you write directly under <code>services:</code> becomes the service name:
+        </p>
+        <pre style="margin: 10px 0 12px;">services:
+  xyz:                           # &lt;-- "xyz" IS the service name
+    image: redis/redis-stack:latest
+    container_name: redis-stack  # &lt;-- Just the display label shown in `docker ps`</pre>
+        <ul style="margin-bottom: 0;">
+          <li><strong>In Docker Compose CLI:</strong> you control it by service name &mdash; e.g., <code>docker compose restart xyz</code> or <code>docker compose logs xyz</code>.</li>
+          <li><strong>From another container:</strong> your Node.js container would connect to <code>xyz:6379</code> (instead of <code>localhost:6379</code>).</li>
+          <li><strong>Service name vs. <code>container_name</code>:</strong> <code>redis-stack</code> is the container label shown in <code>docker ps</code>, while the key under <code>services:</code> (<code>redis</code> or <code>xyz</code>) is the official Compose service name you should always use in connection URLs.</li>
+        </ul>
+      </div>
+
+      <h3>Part B: What is "Service-Name DNS (no IP juggling)"?</h3>
+      <p>
+        On the regular internet, you don't type Google's IP address (<code>142.250.xxx.xxx</code>); you type <code>google.com</code> and <strong>DNS</strong> translates it to the real IP.
+      </p>
+      <p>
+        Inside a Docker network, every container gets a temporary private IP (like <code>172.18.0.2</code> or <code>172.18.0.3</code>). Tomorrow when you restart Docker, those IPs might swap to <code>172.18.0.4</code> and <code>172.18.0.5</code>! Hardcoding IPs would break your app every restart ("IP juggling"). Instead, Docker runs a built-in mini DNS phonebook:
+      </p>
+
+      <!-- SVG 5: Service-Name DNS Phonebook -->
+      <div class="diagram-box">
+        <svg viewBox="0 0 920 235" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Docker built-in DNS resolving service name redis to current private IP">
+          <defs>
+            <marker id="arrowP5" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L9,3 z" fill="#38bdf8" />
+            </marker>
+            <marker id="arrowG5" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L9,3 z" fill="#4ade80" />
+            </marker>
+          </defs>
+
+          <!-- Step 1: Node.js -->
+          <rect x="20" y="45" width="240" height="145" rx="12" fill="#162032" stroke="#38bdf8" stroke-width="2" />
+          <text x="140" y="75" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="700">1. Node.js Container (api)</text>
+          <text x="140" y="103" text-anchor="middle" fill="#e2e8f0" font-size="12">Connects using service name:</text>
+          <rect x="42" y="118" width="196" height="34" rx="8" fill="#0b1120" stroke="#334155" />
+          <text x="140" y="139" text-anchor="middle" fill="#4ade80" font-size="12" font-weight="700">redis://:pass@redis:6379</text>
+          <text x="140" y="172" text-anchor="middle" fill="#94a3b8" font-size="11">Never stores 172.18.x.x IPs</text>
+
+          <!-- Step 2: Docker DNS -->
+          <rect x="335" y="35" width="250" height="165" rx="12" fill="#1e293b" stroke="#fbbf24" stroke-width="2" />
+          <text x="460" y="65" text-anchor="middle" fill="#fbbf24" font-size="13" font-weight="700">2. Docker Built-in DNS</text>
+          <text x="460" y="85" text-anchor="middle" fill="#94a3b8" font-size="11">(Automatic private phonebook)</text>
+          <rect x="355" y="102" width="210" height="78" rx="8" fill="#0b1120" stroke="#334155" />
+          <text x="460" y="126" text-anchor="middle" fill="#e2e8f0" font-size="12">"api"   &rarr; 172.18.0.2</text>
+          <text x="460" y="147" text-anchor="middle" fill="#4ade80" font-size="12" font-weight="700">"redis" &rarr; 172.18.0.3</text>
+          <text x="460" y="168" text-anchor="middle" fill="#e2e8f0" font-size="12">"mongo" &rarr; 172.18.0.4</text>
+
+          <!-- Step 3: Redis -->
+          <rect x="660" y="45" width="240" height="145" rx="12" fill="#162032" stroke="#4ade80" stroke-width="2" />
+          <text x="780" y="75" text-anchor="middle" fill="#4ade80" font-size="13" font-weight="700">3. Redis Container</text>
+          <text x="780" y="105" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="700">172.18.0.3 : 6379</text>
+          <text x="780" y="135" text-anchor="middle" fill="#94a3b8" font-size="12">Even if IP changes to .9</text>
+          <text x="780" y="155" text-anchor="middle" fill="#94a3b8" font-size="12">after restart, DNS updates</text>
+          <text x="780" y="173" text-anchor="middle" fill="#94a3b8" font-size="12">automatically!</text>
+
+          <!-- Arrows -->
+          <line x1="260" y1="118" x2="329" y2="118" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrowP5)" />
+          <line x1="585" y1="118" x2="654" y2="118" stroke="#4ade80" stroke-width="2.2" marker-end="url(#arrowG5)" />
+        </svg>
+        <p class="diagram-caption">Figure 5: Docker's internal DNS automatically maps service names (<code>redis</code>, <code>mongo</code>) to live container IPs.</p>
+      </div>
+    </section>
+
+    <!-- Q6 -->
+    <section id="q6">
+      <div class="qa-header">
+        <span class="q-tag">Question 6</span>
+        <h2>"Node.js in Docker &rarr; Redis in Docker uses <code>redis:6379</code>" &mdash; why is it different from <code>localhost:6379</code>?</h2>
+      </div>
+
+      <p>
+        Right now in your project's <code>.env.example</code>, you have:
+      </p>
+      <pre>REDIS_HOST=localhost
+REDIS_PORT=6379
+DB_HOST=localhost
+DB_PORT=27017</pre>
+      <p>
+        Whether you write <code>localhost</code> or <code>redis</code> depends purely on <strong>where Node.js itself is running</strong>:
+      </p>
+
+      <!-- SVG 6: Scenario A vs Scenario B -->
+      <div class="diagram-box">
+        <svg viewBox="0 0 920 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Comparison between Scenario A Node.js on Windows using localhost:6379 vs Scenario B Node.js in Docker using redis:6379">
+          <defs>
+            <marker id="arrowB6" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L9,3 z" fill="#38bdf8" />
+            </marker>
+            <marker id="arrowG6" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L9,3 z" fill="#4ade80" />
+            </marker>
+          </defs>
+
+          <!-- Scenario A -->
+          <rect x="20" y="20" width="880" height="122" rx="12" fill="#162032" stroke="#38bdf8" stroke-width="1.8" />
+          <text x="40" y="45" fill="#38bdf8" font-size="13" font-weight="700">SCENARIO A (Current Setup): Node.js on Windows &rarr; Redis in Docker</text>
+
+          <rect x="40" y="60" width="245" height="64" rx="10" fill="#1e293b" stroke="#94a3b8" />
+          <text x="162" y="85" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">Node.js on Windows PC</text>
+          <text x="162" y="106" text-anchor="middle" fill="#38bdf8" font-size="12">REDIS_HOST=localhost</text>
+
+          <rect x="360" y="70" width="170" height="44" rx="8" fill="#0b1120" stroke="#fbbf24" />
+          <text x="445" y="90" text-anchor="middle" fill="#fbbf24" font-size="11" font-weight="700">Port Mapping Door</text>
+          <text x="445" y="106" text-anchor="middle" fill="#e2e8f0" font-size="12">"6379:6379"</text>
+
+          <rect x="605" y="60" width="275" height="64" rx="10" fill="#1e293b" stroke="#4ade80" />
+          <text x="742" y="85" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">Redis Container (redis-stack)</text>
+          <text x="742" y="106" text-anchor="middle" fill="#94a3b8" font-size="12">Listening inside on port 6379</text>
+
+          <line x1="285" y1="92" x2="354" y2="92" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrowB6)" />
+          <line x1="530" y1="92" x2="599" y2="92" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrowB6)" />
+
+          <!-- Scenario B -->
+          <rect x="20" y="160" width="880" height="124" rx="12" fill="#162032" stroke="#4ade80" stroke-width="1.8" />
+          <text x="40" y="185" fill="#4ade80" font-size="13" font-weight="700">SCENARIO B (Both Dockerized): Node.js Container &rarr; Redis Container</text>
+
+          <rect x="40" y="200" width="245" height="66" rx="10" fill="#1e293b" stroke="#4ade80" />
+          <text x="162" y="224" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">Node.js Container (api)</text>
+          <text x="162" y="245" text-anchor="middle" fill="#4ade80" font-size="12">REDIS_HOST=redis</text>
+          <text x="162" y="260" text-anchor="middle" fill="#f87171" font-size="10">(localhost fails with ECONNREFUSED!)</text>
+
+          <rect x="360" y="210" width="170" height="44" rx="8" fill="#0b1120" stroke="#38bdf8" />
+          <text x="445" y="230" text-anchor="middle" fill="#38bdf8" font-size="11" font-weight="700">Docker Network DNS</text>
+          <text x="445" y="246" text-anchor="middle" fill="#e2e8f0" font-size="12">redis &rarr; Container IP</text>
+
+          <rect x="605" y="200" width="275" height="66" rx="10" fill="#1e293b" stroke="#4ade80" />
+          <text x="742" y="225" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">Redis Container (service: redis)</text>
+          <text x="742" y="246" text-anchor="middle" fill="#94a3b8" font-size="12">Works even WITHOUT ports: 6379:6379</text>
+
+          <line x1="285" y1="232" x2="354" y2="232" stroke="#4ade80" stroke-width="2.2" marker-end="url(#arrowG6)" />
+          <line x1="530" y1="232" x2="599" y2="232" stroke="#4ade80" stroke-width="2.2" marker-end="url(#arrowG6)" />
+        </svg>
+        <p class="diagram-caption">Figure 6: Use <code>localhost:6379</code> when Node.js runs directly on Windows; use <code>redis:6379</code> when Node.js itself also runs inside a Docker container.</p>
+      </div>
+
+      <div class="callout warn">
+        <span class="callout-title">Good News: Docker Compose Creates the Network Automatically!</span>
+        <p style="margin-bottom: 0;">
+          Every time you run <code>docker compose up</code>, Docker automatically creates a private Docker network for that <code>docker-compose.yml</code> file and joins every service to it. You don't even have to write a <code>networks:</code> section unless you want custom network rules or want two different projects to talk to each other.
+        </p>
+      </div>
+    </section>
+
+    <!-- Q7 -->
+    <section id="q7">
+      <div class="qa-header">
+        <span class="q-tag">Question 7</span>
+        <h2>Is Docker Network actually used in modern applications and real organizations?</h2>
+      </div>
+
+      <p><strong>Yes &mdash; constantly, in two main stages of company scale:</strong></p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Environment / Company Stage</th>
+            <th>How It Works</th>
+            <th>Example</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Local Dev, CI/CD &amp; Small/Medium Prod Servers</strong></td>
+            <td>Teams run multi-container stacks using <strong>Docker Compose</strong> and its built-in Docker network.</td>
+            <td><code>nginx</code> container &rarr; <code>http://node-api:8000</code> &rarr; <code>redis:6379</code> &amp; <code>mongo:27017</code> (databases not exposed publicly).</td>
+          </tr>
+          <tr>
+            <td><strong>Large Enterprise Cloud (Kubernetes / AWS ECS)</strong></td>
+            <td>Companies graduate from Docker Compose to Kubernetes or ECS, using <strong>the exact same private network + service-name DNS model</strong> under the hood.</td>
+            <td>Node pods call <code>redis-service:6379</code> inside a cluster virtual network / VPC with strict network policies.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout success">
+        <span class="callout-title">One-Minute Cheat Sheet</span>
+        <ul style="margin-bottom: 0;">
+          <li><strong>Image:</strong> Read-only blueprint of software inside a container.</li>
+          <li><strong><code>docker-compose.yml</code>:</strong> Blueprint of how to launch, configure, and connect containers.</li>
+          <li><strong>Port mapping (<code>HOST:CONTAINER</code>):</strong> Doorway from your PC/outside into a container.</li>
+          <li><strong>Docker Network:</strong> Private virtual LAN ("mini-VPC") so containers talk safely using service names (<code>redis:6379</code>, <code>mongo:27017</code>) without IP juggling or public DB ports.</li>
+        </ul>
+      </div>
+    </section>
+
+    <footer>
+      Standalone HTML documentation created for the <code>nodejsAdv</code> project &mdash; open directly in any browser (all diagrams are inline SVGs and work 100% offline).
+    </footer>
+  </div>
+</body>
+</html>

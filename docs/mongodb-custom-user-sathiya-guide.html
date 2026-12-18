@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MongoDB Custom User Setup: sathiya / userpool (authSource) / mylist (db)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #162032;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --green: #4ade80;
+      --green-soft: rgba(74, 222, 128, 0.12);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.12);
+      --purple: #c084fc;
+      --purple-soft: rgba(192, 132, 252, 0.12);
+      --code-bg: #0b1120;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.68;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 40px 24px 72px;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 24px;
+      margin-bottom: 30px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 2rem;
+      line-height: 1.25;
+      color: #f8fafc;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 1.02rem;
+    }
+
+    section {
+      margin-bottom: 44px;
+    }
+
+    .qa-header {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 18px;
+    }
+
+    .q-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--amber);
+      margin-bottom: 4px;
+    }
+
+    .qa-header h2 {
+      margin: 0;
+      font-size: 1.28rem;
+      color: #f8fafc;
+      line-height: 1.35;
+    }
+
+    h3 {
+      margin-top: 24px;
+      margin-bottom: 8px;
+      font-size: 1.08rem;
+      color: #f1f5f9;
+    }
+
+    p {
+      margin: 0 0 14px;
+    }
+
+    ul, ol {
+      margin: 0 0 16px;
+      padding-left: 22px;
+    }
+
+    li {
+      margin-bottom: 7px;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--code-bg);
+      color: #e0f2fe;
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid #1e293b;
+    }
+
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88rem;
+      line-height: 1.55;
+      color: #e2e8f0;
+      margin: 10px 0 18px;
+    }
+
+    .diagram-box {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin: 18px 0 22px;
+    }
+
+    .diagram-caption {
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 10px;
+      margin-bottom: 0;
+    }
+
+    .diagram-box svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0 22px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      font-size: 0.94rem;
+    }
+
+    th {
+      background: var(--surface-alt);
+      color: #f8fafc;
+      font-weight: 600;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .callout {
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin: 18px 0;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .callout.info {
+      background: var(--accent-soft);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .callout.success {
+      background: var(--green-soft);
+      border-color: rgba(74, 222, 128, 0.35);
+    }
+
+    .callout.warn {
+      background: var(--amber-soft);
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+
+    .callout-title {
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .callout.info .callout-title { color: var(--accent); }
+    .callout.success .callout-title { color: var(--green); }
+    .callout.warn .callout-title { color: var(--amber); }
+
+    footer {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="badge">nodejsAdv &bull; Hands-On MongoDB Walkthrough</span>
+      <h1>Creating User <code>sathiya</code> in <code>userpool</code> (<code>authSource</code>) for <code>mylist</code> (<code>db</code>)</h1>
+      <p class="subtitle">
+        Clarifying whether <code>db</code> and <code>authSource</code> must match, plus exact step-by-step local <code>mongosh</code> commands and <code>.env</code> config.
+      </p>
+    </header>
+
+    <!-- QUESTION 1 -->
+    <section>
+      <div class="qa-header">
+        <span class="q-tag">Question 1</span>
+        <h2>Should <code>db</code> name and <code>authSource</code> be the same?</h2>
+      </div>
+
+      <p>
+        <strong>No &mdash; they do NOT have to be the same (and in Docker / production they are usually different)!</strong>
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Setup</th>
+            <th><code>db</code> (<code>DB_NAME</code>)</th>
+            <th><code>authSource</code></th>
+            <th>Why?</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Docker <code>mongo:7</code></strong> <em>(different)</em></td>
+            <td><code>myapp</code></td>
+            <td><code>admin</code></td>
+            <td>Docker creates the root login in <code>admin</code>, while app data lives in <code>myapp</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>Custom Example</strong> <em>(different)</em></td>
+            <td><code>mylist</code></td>
+            <td><code>userpool</code></td>
+            <td>You run <code>use userpool</code> before <code>db.createUser(...)</code>, granting <code>readWrite</code> on <code>mylist</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>Local DB-specific user</strong> <em>(same)</em></td>
+            <td><code>myapp</code></td>
+            <td><code>myapp</code></td>
+            <td>Only matches when you ran <code>use myapp</code> right before <code>db.createUser(...)</code>.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout info">
+        <span class="callout-title">Simple Rule</span>
+        <p style="margin-bottom: 0;">
+          <strong><code>authSource</code></strong> = whichever database you were inside when <code>db.createUser(...)</code> ran.<br />
+          <strong><code>db</code></strong> = whichever database your app reads and writes collections in.
+        </p>
+      </div>
+    </section>
+
+    <!-- QUESTION 2 -->
+    <section>
+      <div class="qa-header">
+        <span class="q-tag">Question 2 &bull; Step-by-Step Lab</span>
+        <h2>How to create user <code>sathiya</code> (pwd <code>sathiya123</code>), <code>authSource: userpool</code>, and <code>db: mylist</code> locally</h2>
+      </div>
+
+      <!-- SVG: Visual flow of userpool -> mylist -->
+      <div class="diagram-box">
+        <svg viewBox="0 0 920 225" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Flow showing sathiya authenticating against userpool database and then reading/writing mylist database">
+          <defs>
+            <marker id="arrStep" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L9,3 z" fill="#4ade80" />
+            </marker>
+            <marker id="arrBlueStep" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L9,3 z" fill="#38bdf8" />
+            </marker>
+          </defs>
+
+          <rect x="20" y="42" width="240" height="140" rx="12" fill="#162032" stroke="#38bdf8" stroke-width="2" />
+          <text x="140" y="72" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="700">1. Node.js App (.env)</text>
+          <text x="140" y="100" text-anchor="middle" fill="#f8fafc" font-size="12">DB_USER = sathiya</text>
+          <text x="140" y="120" text-anchor="middle" fill="#f8fafc" font-size="12">DB_USER_PWD = sathiya123</text>
+          <text x="140" y="140" text-anchor="middle" fill="#fbbf24" font-size="12">DB_AUTH_SOURCE = userpool</text>
+          <text x="140" y="160" text-anchor="middle" fill="#4ade80" font-size="12">DB_NAME = mylist</text>
+
+          <rect x="330" y="42" width="255" height="140" rx="12" fill="#162032" stroke="#fbbf24" stroke-width="2" />
+          <text x="457" y="72" text-anchor="middle" fill="#fbbf24" font-size="13" font-weight="700">2. authSource: userpool DB</text>
+          <text x="457" y="98" text-anchor="middle" fill="#e2e8f0" font-size="12">Created via: use userpool</text>
+          <text x="457" y="118" text-anchor="middle" fill="#e2e8f0" font-size="12">+ db.createUser(...)</text>
+          <text x="457" y="148" text-anchor="middle" fill="#86efac" font-size="12" font-weight="700">&#10004; Verifies sathiya / sathiya123</text>
+
+          <rect x="655" y="42" width="245" height="140" rx="12" fill="#162032" stroke="#4ade80" stroke-width="2" />
+          <text x="777" y="72" text-anchor="middle" fill="#4ade80" font-size="13" font-weight="700">3. App Data DB: mylist</text>
+          <text x="777" y="100" text-anchor="middle" fill="#e2e8f0" font-size="12">Role granted:</text>
+          <text x="777" y="122" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="700">readWrite on "mylist"</text>
+          <text x="777" y="152" text-anchor="middle" fill="#94a3b8" font-size="11.5">Stores todos, users, apikeys</text>
+
+          <line x1="260" y1="112" x2="324" y2="112" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arrBlueStep)" />
+          <line x1="585" y1="112" x2="649" y2="112" stroke="#4ade80" stroke-width="2.4" marker-end="url(#arrStep)" />
+        </svg>
+        <p class="diagram-caption">Figure 1: Authentication is checked in <code>userpool</code>, and once approved, Mongoose reads/writes collections in <code>mylist</code>.</p>
+      </div>
+
+      <h3>Step 1: Open <code>mongosh</code></h3>
+      <p>On local Windows MongoDB:</p>
+      <pre>mongosh
+# Or if authentication is already enabled on local MongoDB:
+# mongosh -u admin -p --authenticationDatabase admin</pre>
+      <p style="color: var(--muted); font-size: 0.93rem;">
+        <em>(Or inside Docker: <code>docker compose exec mongo mongosh -u admin -p --authenticationDatabase admin</code>)</em>
+      </p>
+
+      <h3>Step 2: Switch to <code>userpool</code> and run <code>db.createUser(...)</code></h3>
+      <pre>// 1. Switch into "userpool" -> THIS sets authSource = "userpool"!
+use userpool
+
+// 2. Create user "sathiya" here, granting readWrite access to "mylist"
+db.createUser({
+  user: "sathiya",
+  pwd: "sathiya123",
+  roles: [
+    { role: "readWrite", db: "mylist" }
+  ]
+})</pre>
+
+      <h3>Step 3: Test the New Login</h3>
+      <p>Type <code>exit</code> to leave the shell, then test connecting as <code>sathiya</code>:</p>
+      <pre>mongosh "mongodb://sathiya:sathiya123@localhost:27017/mylist?authSource=userpool"</pre>
+      <p>Once inside, verify read/write access on <code>mylist</code>:</p>
+      <pre>db.test_check.insertOne({ ok: true })
+db.test_check.find()</pre>
+
+      <h3>Step 4: Update <code>nodejsAdv/.env</code></h3>
+      <pre>DB_NAME=mylist
+DB_USER=sathiya
+DB_USER_PWD=sathiya123
+DB_AUTH_SOURCE=userpool</pre>
+      <p>
+        Because <code>src/config.ts</code> and <code>src/database/index.ts</code> already read <code>DB_AUTH_SOURCE</code>, Mongoose will automatically verify <code>sathiya</code> in <code>userpool</code> and open <code>mylist</code>.
+      </p>
+
+      <div class="callout warn">
+        <span class="callout-title">Note for Local Windows MongoDB</span>
+        <p style="margin-bottom: 0;">
+          If <code>security.authorization: enabled</code> is not set in your Windows <code>mongod.cfg</code> file, local MongoDB ignores usernames/passwords and lets any connection through. Docker <code>mongo:7</code> enables authorization automatically whenever root credentials are set.
+        </p>
+      </div>
+    </section>
+
+    <footer>
+      Standalone HTML documentation created for the <code>nodejsAdv</code> project &mdash; covers <code>db</code> vs. <code>authSource</code> and custom user creation in <code>mongosh</code>.
+    </footer>
+  </div>
+</body>
+</html>

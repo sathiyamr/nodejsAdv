@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Docker Ports in Dev vs. Production (Why DBs Need No Ports in Prod)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #162032;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --green: #4ade80;
+      --green-soft: rgba(74, 222, 128, 0.12);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.12);
+      --red: #f87171;
+      --red-soft: rgba(248, 113, 113, 0.12);
+      --code-bg: #0b1120;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.68;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 40px 24px 72px;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 24px;
+      margin-bottom: 30px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 2rem;
+      line-height: 1.25;
+      color: #f8fafc;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 1.02rem;
+    }
+
+    section {
+      margin-bottom: 44px;
+    }
+
+    .qa-header {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 18px;
+    }
+
+    .q-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--amber);
+      margin-bottom: 4px;
+    }
+
+    .qa-header h2 {
+      margin: 0;
+      font-size: 1.28rem;
+      color: #f8fafc;
+      line-height: 1.35;
+    }
+
+    h3 {
+      margin-top: 22px;
+      margin-bottom: 8px;
+      font-size: 1.08rem;
+      color: #f1f5f9;
+    }
+
+    p {
+      margin: 0 0 14px;
+    }
+
+    ul {
+      margin: 0 0 16px;
+      padding-left: 22px;
+    }
+
+    li {
+      margin-bottom: 7px;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--code-bg);
+      color: #e0f2fe;
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid #1e293b;
+    }
+
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88rem;
+      line-height: 1.55;
+      color: #e2e8f0;
+      margin: 14px 0 20px;
+    }
+
+    .diagram-box {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin: 18px 0 22px;
+    }
+
+    .diagram-caption {
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 10px;
+      margin-bottom: 0;
+    }
+
+    .diagram-box svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0 22px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      font-size: 0.94rem;
+    }
+
+    th {
+      background: var(--surface-alt);
+      color: #f8fafc;
+      font-weight: 600;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .callout {
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin: 18px 0;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .callout.info {
+      background: var(--accent-soft);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .callout.success {
+      background: var(--green-soft);
+      border-color: rgba(74, 222, 128, 0.35);
+    }
+
+    .callout-title {
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .callout.info .callout-title { color: var(--accent); }
+    .callout.success .callout-title { color: var(--green); }
+
+    footer {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="badge">nodejsAdv &bull; Docker Ports Visual Guide</span>
+      <h1>Why Production Databases Need NO <code>ports:</code> (Dev vs. Prod Ports)</h1>
+      <p class="subtitle">
+        Understanding why <code>api</code> still reaches <code>redis:6379</code> and <code>mongo:27017</code> when <code>ports:</code> is removed in <code>docker-compose.prod.yml</code>, and why Dev keeps them open.
+      </p>
+    </header>
+
+    <!-- QUESTION 1 -->
+    <section>
+      <div class="qa-header">
+        <span class="q-tag">Question 1</span>
+        <h2>If there are no <code>ports:</code> on <code>redis</code> and <code>mongo</code> in <code>docker-compose.prod.yml</code>, how does it still work?</h2>
+      </div>
+
+      <p>
+        Removing <code>ports:</code> does <strong>NOT</strong> turn off Redis or MongoDB's ports! Inside their containers, Redis still listens on <code>6379</code> and MongoDB still listens on <code>27017</code>.
+      </p>
+      <p>
+        In Docker Compose, <code>ports:</code> only controls the <strong>outside doorway</strong> (from your PC or the internet into the container):
+      </p>
+
+      <!-- SVG 1: Production Traffic Flow -->
+      <div class="diagram-box">
+        <svg viewBox="0 0 920 305" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Production network traffic allowing external access only to port 8080 while blocking direct access to 6379 and 27017">
+          <defs>
+            <marker id="arrBlue" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L9,3 z" fill="#38bdf8" />
+            </marker>
+            <marker id="arrGreen" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L9,3 z" fill="#4ade80" />
+            </marker>
+            <marker id="arrRed" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L9,3 z" fill="#f87171" />
+            </marker>
+          </defs>
+
+          <!-- Outside world -->
+          <rect x="20" y="34" width="190" height="236" rx="14" fill="#162032" stroke="#94a3b8" stroke-width="1.8" />
+          <text x="115" y="64" text-anchor="middle" fill="#f8fafc" font-size="13.5" font-weight="700">OUTSIDE WORLD</text>
+          <text x="115" y="84" text-anchor="middle" fill="#94a3b8" font-size="11.5">(Internet / Users / Laptop)</text>
+
+          <rect x="38" y="106" width="154" height="44" rx="8" fill="#1e293b" stroke="#38bdf8" />
+          <text x="115" y="133" text-anchor="middle" fill="#38bdf8" font-size="12" font-weight="700">API Request :8080</text>
+
+          <rect x="38" y="176" width="154" height="72" rx="8" fill="#1e293b" stroke="#f87171" />
+          <text x="115" y="200" text-anchor="middle" fill="#fca5a5" font-size="11.5" font-weight="700">Direct DB Probe</text>
+          <text x="115" y="218" text-anchor="middle" fill="#f87171" font-size="11">ec2-ip:6379</text>
+          <text x="115" y="235" text-anchor="middle" fill="#f87171" font-size="11">ec2-ip:27017</text>
+
+          <!-- Docker Network Boundary -->
+          <rect x="285" y="20" width="615" height="265" rx="16" fill="#0f172a" stroke="#4ade80" stroke-width="2.2" stroke-dasharray="8,5" />
+          <text x="592" y="48" text-anchor="middle" fill="#4ade80" font-size="13.5" font-weight="700">PRIVATE DOCKER NETWORK (nodejsadv_default)</text>
+
+          <!-- Door 8080 -->
+          <rect x="245" y="109" width="76" height="38" rx="8" fill="#1e293b" stroke="#fbbf24" stroke-width="2" />
+          <text x="283" y="132" text-anchor="middle" fill="#fbbf24" font-size="12" font-weight="700">:8080</text>
+
+          <line x1="192" y1="128" x2="241" y2="128" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arrBlue)" />
+          <line x1="321" y1="128" x2="352" y2="128" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arrBlue)" />
+
+          <!-- Blocked DB line -->
+          <line x1="192" y1="212" x2="262" y2="212" stroke="#f87171" stroke-width="2.4" stroke-dasharray="4,3" marker-end="url(#arrRed)" />
+          <rect x="266" y="192" width="72" height="40" rx="8" fill="#1e293b" stroke="#f87171" stroke-width="2" />
+          <text x="302" y="216" text-anchor="middle" fill="#f87171" font-size="12" font-weight="800">BLOCKED</text>
+
+          <!-- API Container -->
+          <rect x="358" y="88" width="180" height="100" rx="12" fill="#162032" stroke="#38bdf8" stroke-width="2" />
+          <text x="448" y="122" text-anchor="middle" fill="#38bdf8" font-size="14" font-weight="700">api</text>
+          <text x="448" y="144" text-anchor="middle" fill="#f8fafc" font-size="12">node dist/server.js</text>
+          <text x="448" y="166" text-anchor="middle" fill="#94a3b8" font-size="11">Only open doorway!</text>
+
+          <!-- Redis Container -->
+          <rect x="655" y="70" width="220" height="84" rx="12" fill="#162032" stroke="#fbbf24" stroke-width="2" />
+          <text x="765" y="98" text-anchor="middle" fill="#fbbf24" font-size="14" font-weight="700">redis</text>
+          <text x="765" y="119" text-anchor="middle" fill="#e2e8f0" font-size="12">Listens on internal :6379</text>
+          <text x="765" y="139" text-anchor="middle" fill="#86efac" font-size="11">No ports: needed!</text>
+
+          <!-- Mongo Container -->
+          <rect x="655" y="176" width="220" height="84" rx="12" fill="#162032" stroke="#c084fc" stroke-width="2" />
+          <text x="765" y="204" text-anchor="middle" fill="#c084fc" font-size="14" font-weight="700">mongo</text>
+          <text x="765" y="225" text-anchor="middle" fill="#e2e8f0" font-size="12">Listens on internal :27017</text>
+          <text x="765" y="245" text-anchor="middle" fill="#86efac" font-size="11">No ports: needed!</text>
+
+          <!-- Internal arrows -->
+          <line x1="538" y1="125" x2="649" y2="112" stroke="#4ade80" stroke-width="2.4" marker-end="url(#arrGreen)" />
+          <text x="596" y="104" text-anchor="middle" fill="#4ade80" font-size="11.5" font-weight="700">redis:6379</text>
+
+          <line x1="538" y1="158" x2="649" y2="216" stroke="#4ade80" stroke-width="2.4" marker-end="url(#arrGreen)" />
+          <text x="590" y="208" text-anchor="middle" fill="#4ade80" font-size="11.5" font-weight="700">mongo:27017</text>
+        </svg>
+        <p class="diagram-caption">Figure 1: In Production, external ports on <code>redis</code> and <code>mongo</code> are closed, while <code>api</code> talks to them freely inside the Docker network.</p>
+      </div>
+    </section>
+
+    <!-- QUESTION 2 -->
+    <section>
+      <div class="qa-header">
+        <span class="q-tag">Question 2</span>
+        <h2>So even if I remove <code>ports:</code> from Dev too, <code>api</code> still works &mdash; why did we keep <code>ports:</code> in Dev?</h2>
+      </div>
+
+      <p>
+        <strong>Yes, 100%!</strong> Because <code>ports:</code> is strictly for <strong>external access</strong> (apps running outside Docker), your <code>api</code> container would still connect to <code>redis:6379</code> and <code>mongo:27017</code> in Dev even without <code>ports:</code>.
+      </p>
+
+      <!-- SVG 2: Dev External Tools vs Prod Locked Down -->
+      <div class="diagram-box">
+        <svg viewBox="0 0 920 225" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Why Dev opens ports for external Windows developer tools while Prod keeps them closed">
+          <!-- Dev -->
+          <rect x="20" y="18" width="425" height="188" rx="14" fill="#162032" stroke="#38bdf8" stroke-width="2" />
+          <text x="232" y="46" text-anchor="middle" fill="#38bdf8" font-size="13.5" font-weight="700">WHY DEV KEEPS DB PORTS OPEN</text>
+          <text x="232" y="66" text-anchor="middle" fill="#94a3b8" font-size="11.5">(For your own tools running on Windows)</text>
+
+          <rect x="44" y="84" width="376" height="32" rx="7" fill="#1e293b" stroke="#38bdf8" />
+          <text x="232" y="105" text-anchor="middle" fill="#e2e8f0" font-size="12">Chrome Browser &rarr; http://localhost:8001 (RedisInsight UI)</text>
+
+          <rect x="44" y="124" width="376" height="32" rx="7" fill="#1e293b" stroke="#c084fc" />
+          <text x="232" y="145" text-anchor="middle" fill="#e2e8f0" font-size="12">MongoDB Compass &rarr; localhost:27017</text>
+
+          <rect x="44" y="164" width="376" height="30" rx="7" fill="#1e293b" stroke="#fbbf24" />
+          <text x="232" y="184" text-anchor="middle" fill="#e2e8f0" font-size="12">Windows CLI: pnpm dev / pnpm db:seed &rarr; :6379 / :27017</text>
+
+          <!-- Prod -->
+          <rect x="475" y="18" width="425" height="188" rx="14" fill="#162032" stroke="#4ade80" stroke-width="2" />
+          <text x="687" y="46" text-anchor="middle" fill="#4ade80" font-size="13.5" font-weight="700">WHY PROD CLOSES DB PORTS</text>
+          <text x="687" y="66" text-anchor="middle" fill="#94a3b8" font-size="11.5">(Only api needs database access in Production)</text>
+
+          <rect x="499" y="84" width="376" height="50" rx="7" fill="#1e293b" stroke="#4ade80" />
+          <text x="687" y="105" text-anchor="middle" fill="#86efac" font-size="12">&#10004; Prevents hackers / scanners on EC2 from</text>
+          <text x="687" y="124" text-anchor="middle" fill="#86efac" font-size="12">hitting Mongo (27017) or Redis (6379) directly</text>
+
+          <rect x="499" y="144" width="376" height="50" rx="7" fill="#1e293b" stroke="#38bdf8" />
+          <text x="687" y="165" text-anchor="middle" fill="#e2e8f0" font-size="12">&#10004; Need admin CLI without opening ports?</text>
+          <text x="687" y="184" text-anchor="middle" fill="#38bdf8" font-size="11.5">docker compose -f docker-compose.prod.yml exec mongo mongosh</text>
+        </svg>
+        <p class="diagram-caption">Figure 2: Dev exposes DB ports for Windows GUI tools &amp; local CLI scripts; Prod closes them for security.</p>
+      </div>
+
+      <div class="callout success">
+        <span class="callout-title">Golden Rule for <code>ports:</code> in Docker Compose</span>
+        <ul style="margin-bottom: 0;">
+          <li><strong>Container &rarr; Container (same Docker network):</strong> NEVER needs <code>ports:</code>.</li>
+          <li><strong>Outside PC / Browser / Internet &rarr; Container:</strong> ALWAYS needs <code>ports:</code>.</li>
+        </ul>
+      </div>
+    </section>
+
+    <footer>
+      Standalone HTML documentation created for the <code>nodejsAdv</code> project &mdash; explains internal Docker network ports vs. external host <code>ports:</code> in Dev and Prod.
+    </footer>
+  </div>
+</body>
+</html>

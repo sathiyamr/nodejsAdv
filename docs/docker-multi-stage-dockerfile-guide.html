@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multi-Stage Dockerfile (Stage 1 Builder vs. Stage 2 Runner) — Visual Guide</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #162032;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --green: #4ade80;
+      --green-soft: rgba(74, 222, 128, 0.12);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.12);
+      --purple: #c084fc;
+      --purple-soft: rgba(192, 132, 252, 0.12);
+      --red: #f87171;
+      --red-soft: rgba(248, 113, 113, 0.12);
+      --code-bg: #0b1120;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.68;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 40px 24px 72px;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 24px;
+      margin-bottom: 30px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 2rem;
+      line-height: 1.25;
+      color: #f8fafc;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 1.02rem;
+    }
+
+    section {
+      margin-bottom: 44px;
+    }
+
+    .qa-header {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 18px;
+    }
+
+    .q-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--amber);
+      margin-bottom: 4px;
+    }
+
+    .qa-header h2 {
+      margin: 0;
+      font-size: 1.28rem;
+      color: #f8fafc;
+      line-height: 1.35;
+    }
+
+    h3 {
+      margin-top: 22px;
+      margin-bottom: 8px;
+      font-size: 1.08rem;
+      color: #f1f5f9;
+    }
+
+    p {
+      margin: 0 0 14px;
+    }
+
+    ul, ol {
+      margin: 0 0 16px;
+      padding-left: 22px;
+    }
+
+    li {
+      margin-bottom: 7px;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--code-bg);
+      color: #e0f2fe;
+      padding: 2px 6px;
+      border-radius: 5px;
+      border: 1px solid #1e293b;
+    }
+
+    pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88rem;
+      line-height: 1.55;
+      color: #e2e8f0;
+      margin: 14px 0 20px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+      margin: 16px 0 22px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .card-badge {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .b-blue { background: var(--accent-soft); color: var(--accent); }
+    .b-green { background: var(--green-soft); color: var(--green); }
+    .b-amber { background: var(--amber-soft); color: var(--amber); }
+    .b-red { background: var(--red-soft); color: var(--red); }
+
+    .diagram-box {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin: 18px 0 22px;
+    }
+
+    .diagram-caption {
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 10px;
+      margin-bottom: 0;
+    }
+
+    .diagram-box svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0 22px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      font-size: 0.94rem;
+    }
+
+    th {
+      background: var(--surface-alt);
+      color: #f8fafc;
+      font-weight: 600;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .callout {
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin: 18px 0;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .callout.info {
+      background: var(--accent-soft);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .callout.success {
+      background: var(--green-soft);
+      border-color: rgba(74, 222, 128, 0.35);
+    }
+
+    .callout.warn {
+      background: var(--amber-soft);
+      border-color: rgba(251, 191, 36, 0.35);
+    }
+
+    .callout-title {
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .callout.info .callout-title { color: var(--accent); }
+    .callout.success .callout-title { color: var(--green); }
+    .callout.warn .callout-title { color: var(--amber); }
+
+    footer {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <span class="badge">nodejsAdv &bull; Production Dockerfile Visual Guide</span>
+      <h1>Understanding Multi-Stage <code>Dockerfile</code> Builds</h1>
+      <p class="subtitle">
+        Why production builds use <strong>Stage 1 (<code>builder</code>)</strong> and <strong>Stage 2 (<code>runner</code>)</strong>, whether it creates 1 or 2 images, and a line-by-line walkthrough of <code>nodejsAdv/Dockerfile</code>.
+      </p>
+    </header>
+
+    <!-- QUESTION 1: 1-stage vs 2-stage -->
+    <section>
+      <div class="qa-header">
+        <span class="q-tag">Question 1</span>
+        <h2>Why do we need 2 stages? Couldn't we just use 1 stage with <code>NODE_ENV=production</code> and <code>pnpm build</code> instead of <code>pnpm dev</code>?</h2>
+      </div>
+
+      <p>
+        <strong>Yes, a 1-stage production <code>Dockerfile</code> technically works</strong> &mdash; both approaches run the exact same command (<code>node dist/server.js</code> with <code>NODE_ENV=production</code>). The 2-stage setup exists for one big reason: <strong>keep your final production image clean and small by throwing away build/test tools after compiling.</strong>
+      </p>
+
+      <p>
+        To compile TypeScript (<code>pnpm build</code> &rarr; <code>tsc</code>), Docker first has to install all <code>devDependencies</code> from your <code>package.json</code>:
+      </p>
+      <ul>
+        <li><code>typescript</code>, <code>prettier</code>, <code>nodemon</code>, <code>concurrently</code>, <code>ts-node-dev</code></li>
+        <li><code>vitest</code>, <code>supertest</code>, <strong><code>mongodb-memory-server</code></strong> *(heavy testing package)*</li>
+        <li><code>@types/*</code> packages + your raw <code>src/*.ts</code> source files</li>
+      </ul>
+
+      <!-- SVG 1: 1-Stage Heavy Image vs 2-Stage Clean Image -->
+      <div class="diagram-box">
+        <svg viewBox="0 0 920 290" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Comparing 1-Stage Dockerfile heavy image vs 2-Stage Dockerfile clean production image">
+          <!-- Left: 1-Stage -->
+          <rect x="20" y="20" width="420" height="250" rx="14" fill="#162032" stroke="#f87171" stroke-width="2" />
+          <text x="230" y="48" text-anchor="middle" fill="#f87171" font-size="14" font-weight="700">1-STAGE DOCKERFILE (Heavy Image)</text>
+          <text x="230" y="68" text-anchor="middle" fill="#94a3b8" font-size="11.5">Everything stays inside final image forever</text>
+
+          <rect x="44" y="86" width="372" height="36" rx="8" fill="#1e293b" stroke="#4ade80" />
+          <text x="230" y="109" text-anchor="middle" fill="#86efac" font-size="12">&#10004; dist/*.js + Prod deps (express, mongoose, redis)</text>
+
+          <rect x="44" y="132" width="372" height="44" rx="8" fill="#1e293b" stroke="#f87171" />
+          <text x="230" y="152" text-anchor="middle" fill="#fca5a5" font-size="12">&#10008; Stuck inside: typescript, vitest, nodemon,</text>
+          <text x="230" y="169" text-anchor="middle" fill="#fca5a5" font-size="11.5">prettier, mongodb-memory-server, @types/*</text>
+
+          <rect x="44" y="186" width="372" height="34" rx="8" fill="#1e293b" stroke="#f87171" />
+          <text x="230" y="208" text-anchor="middle" fill="#fca5a5" font-size="12">&#10008; Stuck inside: raw src/*.ts + tsconfig.json</text>
+
+          <text x="230" y="248" text-anchor="middle" fill="#fbbf24" font-size="12" font-weight="700">Works, but bloated + ships test tools to Prod</text>
+
+          <!-- Right: 2-Stage -->
+          <rect x="480" y="20" width="420" height="250" rx="14" fill="#162032" stroke="#4ade80" stroke-width="2" />
+          <text x="690" y="48" text-anchor="middle" fill="#4ade80" font-size="14" font-weight="700">2-STAGE DOCKERFILE (Clean Prod Image)</text>
+          <text x="690" y="68" text-anchor="middle" fill="#94a3b8" font-size="11.5">Stage 1 builds dist/, Stage 2 keeps ONLY runtime files</text>
+
+          <rect x="504" y="86" width="372" height="36" rx="8" fill="#1e293b" stroke="#4ade80" />
+          <text x="690" y="109" text-anchor="middle" fill="#86efac" font-size="12">&#10004; dist/*.js (copied from Stage 1)</text>
+
+          <rect x="504" y="132" width="372" height="36" rx="8" fill="#1e293b" stroke="#4ade80" />
+          <text x="690" y="155" text-anchor="middle" fill="#86efac" font-size="12">&#10004; ONLY prod node_modules (--prod)</text>
+
+          <rect x="504" y="178" width="372" height="42" rx="8" fill="#0b1120" stroke="#334155" stroke-dasharray="5,3" />
+          <text x="690" y="203" text-anchor="middle" fill="#94a3b8" font-size="12">NO src/, NO typescript, NO vitest, NO nodemon!</text>
+
+          <text x="690" y="248" text-anchor="middle" fill="#4ade80" font-size="12" font-weight="700">Smaller, faster to deploy, &amp; safer in Prod</text>
+        </svg>
+        <p class="diagram-caption">Figure 1: Both approaches run <code>node dist/server.js</code>, but 2-Stage strips all TypeScript/testing baggage out of the final image.</p>
+      </div>
+    </section>
+
+    <!-- QUESTION 2: 1 Image or 2 Images? -->
+    <section>
+      <div class="qa-header">
+        <span class="q-tag">Question 2</span>
+        <h2>Does a 2-Stage <code>Dockerfile</code> create TWO images or ONE image? How does Stage 1 &rarr; Stage 2 work?</h2>
+      </div>
+
+      <p>
+        <strong>It creates ONLY ONE final image!</strong> When you run <code>docker build -t nodejsadv-api .</code>, you do <strong>not</strong> get two images.
+      </p>
+
+      <ul>
+        <li><strong>Stage 1 (<code>builder</code>)</strong> works like a temporary dev/build room: it installs dev tools (<code>typescript</code>, etc.), compiles <code>src/</code> &rarr; <code>dist/</code>, and is <strong>NOT your final image</strong>.</li>
+        <li><strong>Stage 2 (<code>runner</code>)</strong> starts completely empty again, installs only production dependencies (<code>--prod</code>), grabs <strong>only the <code>dist/</code> folder</strong> from Stage 1, and <strong>becomes your 1 final image</strong>.</li>
+      </ul>
+
+      <!-- SVG 2: Bakery Analogy + Stage 1 -> Stage 2 Hand-off -->
+      <div class="diagram-box">
+        <svg viewBox="0 0 920 275" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Stage 1 temporary builder passing dist folder to Stage 2 final runner image">
+          <defs>
+            <marker id="arrStage" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L9,3 z" fill="#4ade80" />
+            </marker>
+            <marker id="arrFinal" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L9,3 z" fill="#38bdf8" />
+            </marker>
+          </defs>
+
+          <!-- Stage 1 -->
+          <rect x="20" y="24" width="305" height="226" rx="14" fill="#162032" stroke="#fbbf24" stroke-width="2" stroke-dasharray="7,4" />
+          <text x="172" y="52" text-anchor="middle" fill="#fbbf24" font-size="13.5" font-weight="700">STAGE 1: builder ("Messy Kitchen")</text>
+          <text x="172" y="71" text-anchor="middle" fill="#94a3b8" font-size="11">Temporary room during docker build</text>
+
+          <rect x="42" y="88" width="260" height="44" rx="8" fill="#1e293b" stroke="#475569" />
+          <text x="172" y="108" text-anchor="middle" fill="#e2e8f0" font-size="12">1. pnpm install (includes tsc, vitest)</text>
+          <text x="172" y="124" text-anchor="middle" fill="#94a3b8" font-size="11">Raw files: COPY . . (src/*.ts)</text>
+
+          <rect x="42" y="144" width="260" height="46" rx="8" fill="#1e293b" stroke="#fbbf24" />
+          <text x="172" y="165" text-anchor="middle" fill="#fbbf24" font-size="12" font-weight="700">2. RUN pnpm build (tsc)</text>
+          <text x="172" y="182" text-anchor="middle" fill="#4ade80" font-size="11.5">Creates: /app/dist</text>
+
+          <text x="172" y="222" text-anchor="middle" fill="#f87171" font-size="11.5" font-weight="700">NOT saved as final image!</text>
+
+          <!-- Hand-off arrow -->
+          <line x1="325" y1="167" x2="405" y2="167" stroke="#4ade80" stroke-width="3" marker-end="url(#arrStage)" />
+          <rect x="330" y="126" width="76" height="32" rx="6" fill="#0b1120" stroke="#4ade80" />
+          <text x="368" y="146" text-anchor="middle" fill="#4ade80" font-size="11" font-weight="700">ONLY dist/</text>
+
+          <!-- Stage 2 -->
+          <rect x="415" y="24" width="300" height="226" rx="14" fill="#162032" stroke="#4ade80" stroke-width="2" />
+          <text x="565" y="52" text-anchor="middle" fill="#4ade80" font-size="13.5" font-weight="700">STAGE 2: runner ("Gift Box")</text>
+          <text x="565" y="71" text-anchor="middle" fill="#94a3b8" font-size="11">Starts fresh &amp; empty again</text>
+
+          <rect x="437" y="88" width="256" height="44" rx="8" fill="#1e293b" stroke="#475569" />
+          <text x="565" y="108" text-anchor="middle" fill="#e2e8f0" font-size="12">1. pnpm install --prod</text>
+          <text x="565" y="124" text-anchor="middle" fill="#94a3b8" font-size="11">(NO typescript, NO vitest!)</text>
+
+          <rect x="437" y="144" width="256" height="46" rx="8" fill="#1e293b" stroke="#4ade80" />
+          <text x="565" y="165" text-anchor="middle" fill="#4ade80" font-size="11.5" font-weight="700">2. COPY --from=builder /app/dist</text>
+          <text x="565" y="182" text-anchor="middle" fill="#e2e8f0" font-size="11">Receives compiled JS only</text>
+
+          <text x="565" y="222" text-anchor="middle" fill="#4ade80" font-size="12" font-weight="700">Becomes the FINAL image!</text>
+
+          <!-- Output arrow -->
+          <line x1="715" y1="137" x2="758" y2="137" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arrFinal)" />
+
+          <!-- Final single image box -->
+          <rect x="765" y="76" width="136" height="122" rx="12" fill="#1e293b" stroke="#38bdf8" stroke-width="2.2" />
+          <text x="833" y="108" text-anchor="middle" fill="#38bdf8" font-size="12" font-weight="700">1 IMAGE</text>
+          <text x="833" y="132" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="700">nodejsadv-api</text>
+          <text x="833" y="156" text-anchor="middle" fill="#94a3b8" font-size="11">Ready to push</text>
+          <text x="833" y="174" text-anchor="middle" fill="#94a3b8" font-size="11">or run anywhere</text>
+        </svg>
+        <p class="diagram-caption">Figure 2: Think of Stage 1 as the messy kitchen where you bake the cake (<code>dist/</code>), and Stage 2 as the clean gift box you actually ship as your 1 image.</p>
+      </div>
+
+      <div class="callout success">
+        <span class="callout-title">Your Mental Model in One Sentence</span>
+        <p style="margin-bottom: 0;">
+          <em>"Stage 1 works more or less like Dev just to compile <code>dist/</code>, then we take <strong>only</strong> the <code>dist/</code> folder into Stage 2 &mdash; and Stage 2 becomes our single final production image!"</em> &mdash; <strong>100% spot on.</strong>
+        </p>
+      </div>
+    </section>
+
+    <!-- LINE BY LINE WALKTHROUGH -->
+    <section>
+      <div class="qa-header">
+        <span class="q-tag">Code Walkthrough</span>
+        <h2>Inside Your Actual <code>nodejsAdv/Dockerfile</code></h2>
+      </div>
+
+      <pre># ==============================================================================
+# Stage 1: Builder (installs all deps including TypeScript and compiles dist/)
+# ==============================================================================
+FROM node:24-alpine AS builder
+WORKDIR /app
+RUN npm install -g pnpm@12.4.2
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
+COPY . .
+RUN pnpm build
+
+# ==============================================================================
+# Stage 2: Runner (lean production image with ONLY dist/ and prod dependencies)
+# ==============================================================================
+FROM node:24-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+RUN npm install -g pnpm@12.4.2
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm install --prod --frozen-lockfile
+COPY --from=builder /app/dist ./dist
+RUN mkdir -p logs uploads/profile \
+  &amp;&amp; chown -R node:node /app
+USER node
+EXPOSE 8080
+CMD ["node", "dist/server.js"]</pre>
+
+      <!-- SVG 3: Anatomy of the Final Stage 2 Image -->
+      <div class="diagram-box">
+        <svg viewBox="0 0 920 225" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Anatomy of final production container running as non-root user node">
+          <rect x="20" y="18" width="880" height="188" rx="14" fill="#162032" stroke="#38bdf8" stroke-width="2" />
+          <text x="460" y="46" text-anchor="middle" fill="#38bdf8" font-size="14" font-weight="700">INSIDE YOUR FINAL IMAGE (Stage 2: runner)</text>
+
+          <rect x="44" y="68" width="200" height="114" rx="10" fill="#1e293b" stroke="#4ade80" />
+          <text x="144" y="96" text-anchor="middle" fill="#4ade80" font-size="12.5" font-weight="700">/app/dist</text>
+          <text x="144" y="118" text-anchor="middle" fill="#e2e8f0" font-size="11.5">Compiled JS from Stage 1</text>
+          <text x="144" y="138" text-anchor="middle" fill="#94a3b8" font-size="11">server.js, app.js,</text>
+          <text x="144" y="156" text-anchor="middle" fill="#94a3b8" font-size="11">routes/*.js (Swagger OK!)</text>
+
+          <rect x="262" y="68" width="200" height="114" rx="10" fill="#1e293b" stroke="#fbbf24" />
+          <text x="362" y="96" text-anchor="middle" fill="#fbbf24" font-size="12.5" font-weight="700">/app/node_modules</text>
+          <text x="362" y="118" text-anchor="middle" fill="#e2e8f0" font-size="11.5">Production deps only</text>
+          <text x="362" y="138" text-anchor="middle" fill="#94a3b8" font-size="11">express, mongoose, redis,</text>
+          <text x="362" y="156" text-anchor="middle" fill="#94a3b8" font-size="11">winston, multer, zod, jwt</text>
+
+          <rect x="480" y="68" width="198" height="114" rx="10" fill="#1e293b" stroke="#c084fc" />
+          <text x="579" y="96" text-anchor="middle" fill="#c084fc" font-size="12.5" font-weight="700">Writable Folders</text>
+          <text x="579" y="118" text-anchor="middle" fill="#e2e8f0" font-size="11.5">logs/ (Winston DailyRotate)</text>
+          <text x="579" y="138" text-anchor="middle" fill="#e2e8f0" font-size="11.5">uploads/profile/ (Multer)</text>
+          <text x="579" y="158" text-anchor="middle" fill="#94a3b8" font-size="11">Owned by node:node</text>
+
+          <rect x="696" y="68" width="180" height="114" rx="10" fill="#1e293b" stroke="#38bdf8" />
+          <text x="786" y="96" text-anchor="middle" fill="#38bdf8" font-size="12.5" font-weight="700">Runtime Settings</text>
+          <text x="786" y="118" text-anchor="middle" fill="#e2e8f0" font-size="11.5">NODE_ENV=production</text>
+          <text x="786" y="138" text-anchor="middle" fill="#4ade80" font-size="11.5">USER node (Non-root)</text>
+          <text x="786" y="158" text-anchor="middle" fill="#e2e8f0" font-size="11">EXPOSE 8080</text>
+        </svg>
+        <p class="diagram-caption">Figure 3: Every directory and permission in Stage 2 matches what your Express, Winston, Swagger, and Multer code expects.</p>
+      </div>
+
+      <h3>Why the extra Stage 2 details matter for <code>nodejsAdv</code></h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Line</th>
+            <th>What It Does</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>pnpm install --prod --frozen-lockfile</code></td>
+            <td>Skips <code>devDependencies</code> like <code>typescript</code>, <code>vitest</code>, <code>nodemon</code>, and <code>mongodb-memory-server</code>.</td>
+          </tr>
+          <tr>
+            <td><code>COPY --from=builder /app/dist ./dist</code></td>
+            <td>Copies only the compiled JavaScript output from Stage 1 into Stage 2.</td>
+          </tr>
+          <tr>
+            <td><code>mkdir -p logs uploads/profile &amp;&amp; chown -R node:node /app</code></td>
+            <td><code>src/core/Logger.ts</code> writes rotated logs to <code>logs/</code> and <code>src/config/uploadPaths.ts</code> writes profile images to <code>uploads/profile/</code>, so the non-root <code>node</code> user needs write permissions there.</td>
+          </tr>
+          <tr>
+            <td><code>USER node</code></td>
+            <td>Security best practice &mdash; avoids running Node.js as root administrator inside the container.</td>
+          </tr>
+          <tr>
+            <td><code>CMD ["node", "dist/server.js"]</code></td>
+            <td>Starts the compiled production server directly (no TypeScript watcher, no nodemon).</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <footer>
+      Standalone HTML documentation created for the <code>nodejsAdv</code> project &mdash; explains Multi-Stage Production <code>Dockerfile</code> builds with visual diagrams.
+    </footer>
+  </div>
+</body>
+</html>

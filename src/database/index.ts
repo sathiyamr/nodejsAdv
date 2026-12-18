@@ -3,10 +3,15 @@ import { db } from "../config.ts"
 import Logger from "../core/Logger.ts"
 import { disconnectRedis } from "../cache/index.ts"
 
-const dbURI = `mongodb://${db.user}:${db.password}@${db.host}:${db.port}/${db.name}`
+const dbCredentials =
+  db.user && db.password
+    ? `${encodeURIComponent(db.user)}:${encodeURIComponent(db.password)}@`
+    : ""
+const dbURI = `mongodb://${dbCredentials}${db.host}:${db.port}/${db.name}`
 
 const options = {
   autoIndex: true,
+  ...(db.user && db.password && db.authSource ? { authSource: db.authSource } : {}),
   minPoolSize: db.minPoolSize,
   maxPoolSize: db.maxPoolSize,
   connectTimeoutMS: 10000,
