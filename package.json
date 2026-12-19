@@ -11,6 +11,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:seed": "tsc && node dist/database/seedApiKey.js",
+    "db:seed:all": "tsc && node dist/database/seedApiKey.js GENERAL ALL",
     "db:seed:roles": "tsc && node dist/database/seedRoles.js",
     "test": "vitest --run"
   },

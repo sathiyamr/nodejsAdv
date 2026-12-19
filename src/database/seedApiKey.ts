@@ -57,6 +57,48 @@ export async function seedApiKey(options: SeedApiKeyOptions = {}): Promise<ApiKe
   return newApiKey
 }
 
+/**
+ * Seeds multiple API key records (one per permission array entry).
+ */
+export async function seedApiKeys(
+  permissionGroups: Permission[][] = [[Permission.GENERAL], [Permission.ALL]],
+): Promise<ApiKeyDoc[]> {
+  const results: ApiKeyDoc[] = []
+  for (const permission of permissionGroups) {
+    results.push(await seedApiKey({ permission }))
+  }
+  return results
+}
+
+/**
+ * Parses optional CLI permission arguments.
+ * Separate args create separate API key records (e.g. `GENERAL ALL` -> 2 records),
+ * while comma-separated values within one arg share a single key (e.g. `GENERAL,CREATE`).
+ */
+export function parseCliPermissionGroups(args: string[]): Permission[][] {
+  if (args.length === 0) return [[Permission.GENERAL]]
+
+  const validPermissions = new Set<string>(Object.values(Permission))
+  return args
+    .map((arg) => {
+      const parsed = arg
+        .replace(/^--permission=/i, "")
+        .split(",")
+        .map((item) => item.trim().toUpperCase())
+        .filter(Boolean)
+
+      const invalid = parsed.filter((item) => !validPermissions.has(item))
+      if (invalid.length > 0) {
+        throw new Error(
+          `Invalid permission(s): ${invalid.join(", ")}. Allowed values: ${Array.from(validPermissions).join(", ")}`,
+        )
+      }
+
+      return Array.from(new Set(parsed)) as Permission[]
+    })
+    .filter((group) => group.length > 0)
+}
+
 // Automatically run seed when executed directly via CLI
 const currentFilePath = fileURLToPath(import.meta.url)
 const isDirectExecution =
@@ -65,17 +107,21 @@ const isDirectExecution =
 if (isDirectExecution) {
   ;(async () => {
     try {
+      const permissionGroups = parseCliPermissionGroups(process.argv.slice(2))
       await connectDB()
-      const seededKey = await seedApiKey()
+      const seededKeys = await seedApiKeys(permissionGroups)
+
       console.log("\n========================================")
-      console.log("   API Key Seeded Successfully")
+      console.log("   API Key(s) Seeded Successfully")
       console.log("========================================")
-      console.log(`Key:        ${seededKey.key}`)
-      console.log(`Version:    ${seededKey.version}`)
-      console.log(`Permission: ${seededKey.permission.join(", ")}`)
-      console.log(`Status:     ${seededKey.status ? "Active" : "Inactive"}`)
-      console.log("----------------------------------------")
-      console.log(`Request Header:  x-api-key: ${seededKey.key}`)
+      for (const seededKey of seededKeys) {
+        console.log(`Key:        ${seededKey.key}`)
+        console.log(`Version:    ${seededKey.version}`)
+        console.log(`Permission: ${seededKey.permission.join(", ")}`)
+        console.log(`Status:     ${seededKey.status ? "Active" : "Inactive"}`)
+        console.log(`Request Header:  x-api-key: ${seededKey.key}`)
+        console.log("----------------------------------------")
+      }
       console.log("========================================\n")
       await mongoose.disconnect()
       process.exit(0)

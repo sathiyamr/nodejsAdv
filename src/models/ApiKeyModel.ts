@@ -3,6 +3,7 @@ import { model, Schema, Types } from "mongoose"
 export enum Permission {
   GENERAL = "GENERAL",
   CREATE = "CREATE",
+  ALL = "ALL",
 }
 
 export interface ApiKeyDoc {

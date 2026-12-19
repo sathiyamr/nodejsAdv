@@ -50,7 +50,7 @@ const loginUser: RequestHandler = asyncHandler(async (req, res) => {
       _id: user._id,
       name: user.name,
       email: user.email,
-      isAdmin: user.isAdmin,
+      isAdmin: Boolean(user.isAdmin),
       profilePicture: profilePicture ? `/uploads/profile/${profilePicture.filename}` : null,
     })
   } else {
@@ -128,7 +128,13 @@ const registerUser: RequestHandler = asyncHandler(async (req, res) => {
     throw new BadRequestError("User Role Doesnt Exists")
   }
 
-  const user = await User.create({ name, email, password, roles: [userRole._id] })
+  const user = await User.create({
+    name,
+    email,
+    password,
+    isAdmin: roleCode === ROLES.ADMIN,
+    roles: [userRole._id],
+  })
 
   if (user) {
     // generateToken(res, user._id)
@@ -138,7 +144,7 @@ const registerUser: RequestHandler = asyncHandler(async (req, res) => {
       _id: user._id,
       name: user.name,
       email: user.email,
-      isAdmin: user.isAdmin,
+      isAdmin: Boolean(user.isAdmin),
       profilePicture: profilePicture ? `/uploads/profile/${profilePicture.filename}` : null,
     })
   } else {
@@ -230,4 +236,9 @@ const logoutUser: RequestHandler = asyncHandler(async (req, res) => {
   })
 })
 
-export { loginUser, registerUser, logoutUser, refreshAccessToken }
+const getAllUsers: RequestHandler = asyncHandler(async (_req, res) => {
+  const users = await User.find({}).select("-password").lean()
+  res.status(200).json(users)
+})
+
+export { loginUser, registerUser, logoutUser, refreshAccessToken, getAllUsers }

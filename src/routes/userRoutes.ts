@@ -1,5 +1,6 @@
 import express, { type Router } from "express"
 import {
+  getAllUsers,
   loginUser,
   logoutUser,
   refreshAccessToken,
@@ -8,6 +9,13 @@ import {
 import { validate, ValidationSource } from "../helpers/validators.ts"
 import { userLoginSchema, userRegisterSchema } from "../models/userSchema.ts"
 import upload from "../middleware/uploadMiddleware.ts"
+import authentication from "../auth/authentication.ts"
+import { permissionVaidation } from "../helpers/permissionValidation.ts"
+import { Permission } from "../models/ApiKeyModel.ts"
+import apiKeyAuth from "../auth/apiKey.ts"
+import role from "../helpers/role.ts"
+import { ROLES } from "../models/RoleModel.ts"
+import authorization from "../auth/authorization.ts"
 
 const router: Router = express.Router()
 
@@ -108,4 +116,38 @@ router.route("/logout").get(logoutUser)
  *         description: Internal Server Error
  */
 router.route("/refresh").post(refreshAccessToken)
+
+/**
+ * @swagger
+ * /api/users/all:
+ *   get:
+ *     tags:
+ *       - users
+ *     summary: Get all users (Admin only)
+ *     description: >
+ *       Returns all users without password hashes. Requires an API key with `ALL`
+ *       permission, a valid Bearer access token, and an active `Admin` role.
+ *     security:
+ *       - ApiKeyAuth: []
+ *         Bearer: []
+ *     responses:
+ *       200:
+ *         description: List of all users
+ *       401:
+ *         description: Not Authorized (missing or invalid access token / KeyStore)
+ *       403:
+ *         description: Forbidden (missing API key, ALL permission, or Admin role)
+ *       500:
+ *         description: Internal Server Error
+ */
+router
+  .route("/all")
+  .get(
+    apiKeyAuth,
+    permissionVaidation(Permission.ALL),
+    authentication,
+    role(ROLES.ADMIN),
+    authorization,
+    getAllUsers,
+  )
 export default router

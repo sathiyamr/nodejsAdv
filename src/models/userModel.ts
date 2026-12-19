@@ -30,6 +30,10 @@ const userSchema = new Schema<UserDoc>(
       type: String,
       required: true,
     },
+    isAdmin: {
+      type: Boolean,
+      default: false,
+    },
     roles: [
       {
         type: Schema.Types.ObjectId,

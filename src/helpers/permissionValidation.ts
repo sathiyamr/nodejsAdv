@@ -1,5 +1,5 @@
 import { type NextFunction, type RequestHandler, type Response } from "express"
-import type { Permission } from "../models/ApiKeyModel.ts"
+import { Permission } from "../models/ApiKeyModel.ts"
 import type { ApiKeyRequest } from "../types/request.ts"
 import asyncHandler from "express-async-handler"
 import { ForbiddenError } from "../core/CustomErrorHandler.ts"
@@ -11,7 +11,8 @@ export const permissionVaidation = (shouldHasPermission: Permission): RequestHan
     if (!permissionList) {
       throw new ForbiddenError("Permission is not defined")
     }
-    const hasPermission = permissionList.includes(shouldHasPermission)
+    const hasPermission =
+      permissionList.includes(Permission.ALL) || permissionList.includes(shouldHasPermission)
     if (!hasPermission) {
       throw new ForbiddenError("Permission is not allowed")
     }
